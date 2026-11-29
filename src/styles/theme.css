@@ -1,4 +1,4 @@
-/* ===== 피그마 색상 (한 곳에서 관리) ===== */
+/*피그마 색상*/
 :root {
   --blue: #1d4ed8;        /* 메인 파랑 */
   --blue-light: #e8f0fe;  /* 연파랑 배경 */
@@ -57,6 +57,7 @@ a { text-decoration: none; color: inherit; }
   font-size: 16px;
   font-weight: 500;
   color: var(--gray);
+  white-space: nowrap;
 }
 .nav-item.active {
   background: var(--blue-light);
