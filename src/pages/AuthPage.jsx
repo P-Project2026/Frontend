@@ -1,6 +1,6 @@
 import { useState } from "react";
 
-// 로컬 서버 — 포트 8000
+// 백엔드(민기님) 로컬 서버 — 포트 8000
 const API_BASE = "http://localhost:8000";
 const LOGIN_URL = `${API_BASE}/service/auth/login`;       // { email, password }
 const REGISTER_URL = `${API_BASE}/service/auth/register`; // { email, username, password }
@@ -18,7 +18,7 @@ export default function AuthPage({ initialMode = "login" }) {
   const handleSubmit = async (e) => {
     e.preventDefault(); // 폼 제출 시 페이지 새로고침 막기
 
-    // 로그인: email, password / 회원가입: email, username, password
+    // 로그인: email, password / 회원가입: email, username, password (전부 string)
     const body =
       mode === "login"
         ? { email: form.email, password: form.password }
@@ -30,7 +30,7 @@ export default function AuthPage({ initialMode = "login" }) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
       });
-      const text = await res.text();
+      const text = await res.text(); // 응답 형식을 몰라서 일단 글자로 받기
       setResult(`${res.status} ${res.ok ? "성공" : "실패"}\n${text}`);
     } catch (err) {
       setResult(`요청 실패: ${err.message}\n(서버가 켜져 있는지, CORS 설정이 되어 있는지 확인)`);
