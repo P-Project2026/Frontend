@@ -1,4 +1,5 @@
 import TodayMenuFridge from "../components/TodayMenuFridge.jsx";
+import ExpiringList from "../components/ExpiringList.jsx";
 
 // 01 홈
 // 지금은 오른쪽 아래 '오늘 뭐 먹지?' 냉장고만 있음
@@ -12,7 +13,7 @@ export default function Home() {
       </div>
 
       <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 380px", gap: 24, alignItems: "start" }}>
-        <div>{/* 왼쪽 자리: 나중에 '유통기한이 임박한 식재료' 들어갈 곳 */}</div>
+        <ExpiringList />
         <TodayMenuFridge />
       </div>
     </div>
