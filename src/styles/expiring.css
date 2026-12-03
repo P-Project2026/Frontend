@@ -1,38 +1,31 @@
-/* ===== 01 홈 — 유통기한이 임박한 식재료 ===== */
-.expiring h2 { margin: 0 0 6px; font-size: 22px; }
-.expiring-sub { margin: 0 0 16px; font-size: 14px; color: var(--gray); }
-
-.expiring-box {
+.exp-card {
   background: #fff;
-  border: 1px solid var(--border);
+  border: 1px solid #DCE6F2;
   border-radius: 20px;
-  padding: 28px;
-  min-height: 200px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
 }
-
-.expiring-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
-
-.expiring-row {
+.exp-row {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  background: var(--bg);
+  background: #F5F8FC;
   border-radius: 12px;
-  padding: 18px 28px;
+  padding: 18px 22px;
 }
-
-.expiring-name { display: block; font-size: 17px; color: var(--navy); }
-.expiring-amount { display: block; margin-top: 4px; font-size: 14px; color: var(--gray); }
-
-.expiring-badge {
-  min-width: 96px;
-  text-align: center;
-  padding: 8px 0;
-  border-radius: 999px;
-  background: var(--orange-light);
-  color: var(--orange);
+.exp-name { margin: 0; font-size: 17px; font-weight: 700; color: #0F2A4A; }
+.exp-amount { margin: 4px 0 0; font-size: 13px; color: #8A9AAE; }
+.exp-badge { padding: 6px 18px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+.exp-badge.soon { background: #FFEDD5; color: #EA580C; }
+.exp-badge.expired { background: #FEE2E2; color: #DC2626; }
+.exp-empty { margin: 0; padding: 40px 0; text-align: center; color: #8A9AAE; }
+.exp-more {
+  align-self: flex-end;
+  margin-top: 4px;
+  color: #1D4ED8;
   font-size: 14px;
   font-weight: 700;
+  text-decoration: none;
 }
-
-.expiring-empty { margin: 60px 0; text-align: center; color: var(--gray-light); }

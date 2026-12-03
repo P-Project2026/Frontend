@@ -1,19 +1,33 @@
-import TodayMenuFridge from "../components/TodayMenuFridge.jsx";
+import useAuth from "../hooks/useAuth.js";
+import useIngredients from "../hooks/useIngredients.js";
+import SummaryBar from "../components/SummaryBar.jsx";
 import ExpiringList from "../components/ExpiringList.jsx";
+import LoginRequired from "../components/LoginRequired.jsx";
+import TodayMenuFridge from "../components/TodayMenuFridge.jsx";
+import "../styles/home.css";
 
-// 01 홈
-// 지금은 오른쪽 아래 '오늘 뭐 먹지?' 냉장고만 있음
-// 왼쪽에 '유통기한이 임박한 식재료', 위에 냉장고 디스플레이 패널 추가 예정
 export default function Home() {
+  const { isLoggedIn, userName } = useAuth();
+  const { items, loading } = useIngredients(isLoggedIn);
+
   return (
-    <div>
-      <div style={{ paddingBottom: 24, marginBottom: 32, borderBottom: "1px solid var(--border)" }}>
-        <h1 style={{ margin: "0 0 8px", fontSize: 32 }}>안녕하세요! 오늘의 냉장고를 확인하세요</h1>
-        <p style={{ margin: 0, color: "var(--gray)" }}>식재료의 신선도부터 저녁 메뉴 추천까지 한눈에 관리합니다.</p>
+    <div className="home">
+      <div className="home-head">
+        <h1 className="home-title">
+          안녕하세요{isLoggedIn ? `, ${userName}님` : ""}! 오늘의 냉장고를 확인하세요
+        </h1>
+        <p className="home-sub">식재료의 신선도부터 저녁 메뉴 추천까지 한눈에 관리합니다.</p>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr) 380px", gap: 24, alignItems: "start" }}>
-        <ExpiringList />
+      <SummaryBar items={items} isLoggedIn={isLoggedIn} />
+
+      <div className="home-grid">
+        <section>
+          <h2 className="section-title">유통기한이 임박한 식재료</h2>
+          <p className="section-sub">먼저 사용하면 음식물 낭비를 줄일 수 있어요.</p>
+          {isLoggedIn ? <ExpiringList items={items} loading={loading} /> : <LoginRequired />}
+        </section>
+
         <TodayMenuFridge />
       </div>
     </div>

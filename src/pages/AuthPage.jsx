@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import AuthIllustration from "../components/AuthIllustration.jsx";
+import { setToken, setUserName } from "../api/client.js";
 import "../styles/auth.css";
 
 const API = "http://localhost:8000/service/auth";
@@ -10,6 +11,7 @@ export default function AuthPage({ initialMode = "login" }) {
   const [form, setForm] = useState({ username: "", email: "", password: "" });
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(false);
+  const navigate = useNavigate();
 
   // 로그인 ↔ 회원가입 이동하면 입력값 초기화
   useEffect(() => {
@@ -37,7 +39,30 @@ export default function AuthPage({ initialMode = "login" }) {
         body: JSON.stringify(body),
       });
       const text = await res.text();
-      setMessage(text);
+
+      // 실패하면 서버 메시지 보여주기
+      if (!res.ok) {
+        setMessage(text);
+        return;
+      }
+
+      // 회원가입 성공 → 로그인 화면으로
+      if (isSignup) {
+        alert("가입 완료! 로그인해 주세요.");
+        navigate("/login");
+        return;
+      }
+
+      // 로그인 성공 → 토큰 + 이름 저장
+      const data = JSON.parse(text);
+      const token = data.access_token || data.accessToken || data.token;
+      if (!token) {
+        setMessage("토큰을 못 찾았어요: " + text);
+        return;
+      }
+      setUserName(data.username || "사용자");
+      setToken(token);
+      navigate("/");
     } catch {
       setMessage("서버에 연결할 수 없어요. 백엔드가 켜져 있는지 확인해 주세요.");
     } finally {
