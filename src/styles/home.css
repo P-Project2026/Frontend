@@ -1,0 +1,17 @@
+.home-head { padding-bottom: 28px; border-bottom: 1px solid #DCE6F2; margin-bottom: 56px; }
+.home-title { margin: 0 0 10px; font-size: 30px; font-weight: 800; color: #0F2A4A; }
+.home-sub { margin: 0; font-size: 15px; color: #52677F; }
+
+.home-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  gap: 48px;
+  margin-top: 64px;
+  align-items: start;
+}
+.section-title { margin: 0 0 6px; font-size: 21px; font-weight: 800; color: #0F2A4A; }
+.section-sub { margin: 0 0 20px; font-size: 14px; color: #52677F; }
+
+@media (max-width: 900px) {
+  .home-grid { grid-template-columns: 1fr; }
+}

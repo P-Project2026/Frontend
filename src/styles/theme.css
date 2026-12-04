@@ -1,4 +1,4 @@
-/* ===== 피그마 색상 (한 곳에서 관리) ===== */
+/*피그마 색상*/
 :root {
   --blue: #1d4ed8;        /* 메인 파랑 */
   --blue-light: #e8f0fe;  /* 연파랑 배경 */
@@ -57,6 +57,7 @@ a { text-decoration: none; color: inherit; }
   font-size: 16px;
   font-weight: 500;
   color: var(--gray);
+  white-space: nowrap;
 }
 .nav-item.active {
   background: var(--blue-light);
@@ -74,3 +75,20 @@ a { text-decoration: none; color: inherit; }
   font-weight: 700;
 }
 .pill.primary { background: var(--blue); color: #fff; }
+.user-area { display: flex; align-items: center; gap: 16px; }
+.user-info { display: flex; align-items: center; gap: 10px; }
+.user-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: #E8F0FE;
+  display: flex; align-items: center; justify-content: center;
+}
+.user-name { font-size: 15px; font-weight: 700; color: #0F2A4A; }
+.user-name span { color: #52677F; font-weight: 500; }
+.user-divider { width: 1px; height: 20px; background: #DCE6F2; }
+.logout-btn {
+  height: 44px; padding: 0 26px;
+  border: none; border-radius: 22px;
+  background: #EEF2F6; color: #0F2A4A;
+  font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.logout-btn:hover { background: #DCE6F2; }

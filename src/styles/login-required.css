@@ -1,0 +1,31 @@
+.login-required {
+  height: 100%;
+  min-height: 360px;
+  background: #fff;
+  border: 1px solid #DCE6F2;
+  border-radius: 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 40px 24px;
+}
+.lr-icon {
+  width: 64px; height: 64px; border-radius: 50%;
+  background: #E8F0FE;
+  display: flex; align-items: center; justify-content: center;
+  margin-bottom: 20px;
+}
+.lr-title { color: #0F2A4A; font-size: 22px; font-weight: 800; margin: 0 0 8px; }
+.lr-desc { color: #52677F; font-size: 15px; margin: 0 0 28px; }
+.lr-btn {
+  display: inline-block;
+  padding: 14px 48px;
+  border-radius: 10px;
+  background: #1D4ED8; color: #fff;
+  font-size: 15px; font-weight: 700;
+  text-decoration: none;
+}
+.lr-sub { margin-top: 16px; color: #52677F; font-size: 14px; }
+.lr-sub a { color: #1D4ED8; font-weight: 700; text-decoration: none; }

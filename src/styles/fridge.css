@@ -1,0 +1,182 @@
+/* ===== 01 홈 — '오늘 뭐 먹지?' 냉장고 ===== */
+.fridge-card {
+  background: var(--blue-light);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 28px;
+}
+.fridge-card h2 { margin: 0 0 6px; font-size: 22px; }
+.fridge-sub { margin: 0 0 20px; font-size: 14px; color: var(--gray); }
+
+.fridge-wrap { display: flex; flex-direction: column; align-items: center; }
+
+.fridge {
+  width: 100%;
+  max-width: 240px;
+  background: #f4f8ff;
+  border: 2px solid #c7d7ee;
+  border-radius: 24px;
+  padding: 9px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  box-shadow: 0 10px 24px rgba(15, 42, 74, 0.12);
+}
+
+/* 냉동실 */
+.freezer {
+  position: relative;
+  height: 82px;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  display: flex;
+  align-items: center;
+  padding: 0 16px;
+}
+.display {
+  background: var(--navy);
+  border-radius: 8px;
+  padding: 8px 12px;
+  display: flex;
+  flex-direction: column;
+}
+.display-small { font-size: 9px; letter-spacing: 1px; color: #93c5fd; }
+.display-big { font-size: 13px; font-weight: 700; color: #e0ecff; }
+
+.handle {
+  position: absolute;
+  right: 16px;
+  top: 16px;
+  width: 6px;
+  height: 48px;
+  border-radius: 4px;
+  background: #9fb6d6;
+}
+
+/* 냉장실 */
+.main {
+  position: relative;
+  height: 236px;
+  perspective: 900px;
+}
+.inside {
+  position: absolute;
+  inset: 0;
+  background: #fffdf6;
+  border: 1px solid #e9e1c9;
+  border-radius: 14px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.shelf {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  height: 3px;
+  border-radius: 2px;
+  background: #e7dec3;
+}
+.shelf.top { top: 64px; }
+.shelf.bottom { bottom: 58px; }
+
+.menu-card {
+  position: relative;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 16px;
+  text-align: center;
+  box-shadow: 0 6px 14px rgba(15, 42, 74, 0.1);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.35s ease 0.25s, transform 0.35s ease 0.25s;
+}
+.menu-card.show { opacity: 1; transform: translateY(0); }
+.menu-tag { display: block; font-size: 11px; font-weight: 700; color: var(--blue); margin-bottom: 2px; }
+.menu-card strong { font-size: 17px; color: var(--navy); }
+
+/* 문 */
+.door {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  background: #fff;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  cursor: pointer;
+  font-family: inherit;
+  transform-origin: left center;
+  transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1);
+  box-shadow: 0 6px 16px rgba(15, 42, 74, 0.14);
+}
+.door.open { transform: rotateY(-112deg); pointer-events: none; }
+.door-handle { top: 24px; height: 72px; }
+.door-hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 22px;
+  font-size: 13px;
+  color: var(--navy-2);
+}
+
+/* 자석 메모 */
+.memo {
+  position: absolute;
+  left: 22px;
+  top: 52px;
+  width: 112px;
+  padding: 18px 8px 12px;
+  background: #fef3c7;
+  color: #78350f;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.5;
+  border-radius: 4px;
+  transform: rotate(-5deg);
+  box-shadow: 0 3px 6px rgba(120, 53, 15, 0.15);
+}
+.memo::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: 50%;
+  width: 14px;
+  height: 14px;
+  margin-left: -7px;
+  border-radius: 50%;
+  background: var(--blue);
+}
+
+.feet {
+  width: 100%;
+  max-width: 240px;
+  display: flex;
+  justify-content: space-between;
+  padding: 0 28px;
+  box-sizing: border-box;
+}
+.feet span { width: 22px; height: 8px; background: #93b4ee; border-radius: 0 0 5px 5px; }
+
+/* 버튼 */
+.fridge-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 20px; }
+.f-btn {
+  min-height: 48px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  cursor: pointer;
+  font-family: inherit;
+}
+.f-btn.ghost { background: #fff; border: 1px solid var(--border); color: var(--navy); }
+.f-btn.primary { background: var(--blue); border: none; color: #fff; }
+.f-btn.primary:hover { background: #1e40af; }
+
+/* 움직임 줄이기 설정을 켠 사용자는 애니메이션 없이 */
+@media (prefers-reduced-motion: reduce) {
+  .door, .menu-card { transition: none; }
+}

@@ -1,0 +1,31 @@
+.exp-card {
+  background: #fff;
+  border: 1px solid #DCE6F2;
+  border-radius: 20px;
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.exp-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #F5F8FC;
+  border-radius: 12px;
+  padding: 18px 22px;
+}
+.exp-name { margin: 0; font-size: 17px; font-weight: 700; color: #0F2A4A; }
+.exp-amount { margin: 4px 0 0; font-size: 13px; color: #8A9AAE; }
+.exp-badge { padding: 6px 18px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+.exp-badge.soon { background: #FFEDD5; color: #EA580C; }
+.exp-badge.expired { background: #FEE2E2; color: #DC2626; }
+.exp-empty { margin: 0; padding: 40px 0; text-align: center; color: #8A9AAE; }
+.exp-more {
+  align-self: flex-end;
+  margin-top: 4px;
+  color: #1D4ED8;
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}

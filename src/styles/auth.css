@@ -1,0 +1,86 @@
+.auth-wrap {
+  display: flex;
+  justify-content: center;
+  padding: 40px 0 80px;
+}
+
+.auth-card {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  width: 100%;
+  max-width: 960px;
+  background: #fff;
+  border: 1px solid #DCE6F2;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+/* 왼쪽 광고 영역 */
+.auth-promo {
+  background: #E8F0FE;
+  padding: 48px 44px 40px;
+  display: flex;
+  flex-direction: column;
+}
+.auth-promo-tag { color: #1D4ED8; font-size: 14px; font-weight: 700; margin: 0 0 14px; }
+.auth-promo-title { color: #0F2A4A; font-size: 30px; font-weight: 800; line-height: 1.35; margin: 0 0 12px; }
+.auth-promo-desc { color: #52677F; font-size: 15px; margin: 0; }
+.auth-fridge { width: 200px; margin: 36px auto 0; display: block; }
+
+/* 오른쪽 폼 영역 */
+.auth-form-side {
+  padding: 56px 48px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.auth-title { color: #0F2A4A; font-size: 28px; font-weight: 800; margin: 0 0 6px; }
+.auth-sub { color: #52677F; font-size: 15px; margin: 0 0 32px; }
+
+.auth-form { display: flex; flex-direction: column; gap: 20px; }
+.auth-field label { display: block; color: #0F2A4A; font-size: 14px; font-weight: 700; margin-bottom: 8px; }
+.auth-field input {
+  width: 100%;
+  height: 52px;
+  padding: 0 18px;
+  border: 1px solid #DCE6F2;
+  border-radius: 10px;
+  background: #F5F8FC;
+  font-size: 15px;
+  color: #0F2A4A;
+  box-sizing: border-box;
+}
+.auth-field input::placeholder { color: #8A9AAE; }
+.auth-field input:focus { outline: none; border-color: #1D4ED8; background: #fff; }
+
+.auth-submit {
+  height: 54px;
+  margin-top: 8px;
+  border: none;
+  border-radius: 10px;
+  background: #1D4ED8;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.auth-submit:disabled { opacity: 0.6; cursor: default; }
+
+.auth-message {
+  margin-top: 16px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #EEF2F6;
+  color: #2B4462;
+  font-size: 14px;
+  word-break: break-all;
+}
+
+.auth-switch { margin-top: 24px; text-align: center; color: #52677F; font-size: 14px; }
+.auth-switch a { color: #1D4ED8; font-weight: 700; text-decoration: none; margin-left: 4px; }
+
+/* 화면이 좁으면 광고 영역 숨기기 */
+@media (max-width: 860px) {
+  .auth-card { grid-template-columns: 1fr; max-width: 440px; }
+  .auth-promo { display: none; }
+}
