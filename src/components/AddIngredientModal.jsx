@@ -11,6 +11,8 @@ export default function AddIngredientModal({ open, initialType = "식재료", on
   const [unit, setUnit] = useState("");
   const [expiry, setExpiry] = useState("");
   const [error, setError] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const pending = useRef(false);
 
   const datePickerRef = useRef(null);
 
@@ -37,7 +39,7 @@ export default function AddIngredientModal({ open, initialType = "식재료", on
   // Esc 키로 닫기
   useEffect(() => {
     if (!open) return;
-    const onKey = (e) => e.key === "Escape" && onClose();
+    const onKey = (e) => e.key === "Escape" && !pending.current && onClose();
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
@@ -52,38 +54,47 @@ export default function AddIngredientModal({ open, initialType = "식재료", on
     setUnit(food.unit);
   };
 
-  const handleSubmit = (e) => {
+  // 식재료·조미료 모두 필수 입력을 보내고 서버 실패 시 팝업을 유지합니다.
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (pending.current) return;
     const trimmed = name.trim();
     if (!trimmed) return setError(`${isFood ? "식재료" : "조미료"} 이름을 입력해 주세요.`);
 
-    if (!isFood) {
-      onAdd({ type: "조미료", name: trimmed });
-      return;
-    }
-    if (!(Number(quantity) > 0)) return setError("수량을 1 이상으로 입력해 주세요.");
+    if (!(Number(quantity) > 0)) return setError("수량을 0보다 크게 입력해 주세요.");
+    if (!unit.trim()) return setError("단위를 입력해 주세요.");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(expiry)) return setError("유통기한을 YYYY-MM-DD 형식으로 입력해 주세요.");
 
-    onAdd({
-      type: "식재료",
+    pending.current = true;
+    setSubmitting(true);
+    setError("");
+    try {
+      await onAdd({
+      type,
       name: trimmed,
       emoji: EMOJI_MAP[trimmed] || "",
       quantity: Number(quantity),
-      unit,
+      unit: unit.trim(),
       expiry,
-    });
+      });
+    } catch (error) {
+      setError(error.message || "재료를 등록하지 못했습니다.");
+    } finally {
+      pending.current = false;
+      setSubmitting(false);
+    }
   };
 
   return (
     // 바깥 어두운 배경을 누르면 닫힘
-    <div className="modal-backdrop" onClick={onClose}>
+    <div className="modal-backdrop" onClick={() => !pending.current && onClose()}>
       <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={handleSubmit}>
         <div className="modal-head">
           <div>
             <h2>재료 추가</h2>
             <p className="muted">냉장고에 보관할 재료를 등록하세요.</p>
           </div>
-          <button type="button" className="icon-btn" aria-label="닫기" onClick={onClose}>✕</button>
+          <button disabled={submitting} type="button" className="icon-btn" aria-label="닫기" onClick={onClose}>✕</button>
         </div>
 
         <label className="field-label">종류</label>
@@ -123,7 +134,7 @@ export default function AddIngredientModal({ open, initialType = "식재료", on
           </>
         )}
 
-        {isFood ? (
+        {(
           <>
             <div className="row-2">
               <div>
@@ -133,7 +144,7 @@ export default function AddIngredientModal({ open, initialType = "식재료", on
                   className="input"
                   type="number"
                   min="0"
-                  step="0.5"
+                  step="0.01"
                   placeholder="1"
                   value={quantity}
                   onChange={(e) => setQuantity(e.target.value)}
@@ -190,15 +201,13 @@ export default function AddIngredientModal({ open, initialType = "식재료", on
               />
             </div>
           </>
-        ) : (
-          <p className="info-box">ⓘ 조미료는 수량·유통기한 없이 있는지만 체크해요.</p>
         )}
 
         {error && <p className="error">{error}</p>}
 
         <div className="modal-actions">
-          <button type="button" className="btn ghost" onClick={onClose}>취소</button>
-          <button type="submit" className="btn primary">등록하기</button>
+          <button disabled={submitting} type="button" className="btn ghost" onClick={onClose}>취소</button>
+          <button disabled={submitting} type="submit" className="btn primary">{submitting ? "등록 중..." : "등록하기"}</button>
         </div>
       </form>
     </div>

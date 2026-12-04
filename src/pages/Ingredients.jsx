@@ -1,19 +1,38 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AddIngredientModal from "../components/AddIngredientModal.jsx";
-import { mockIngredients } from "../data/mockIngredients.js";
+import { createIngredient, fetchIngredients, removeIngredient } from "../api/ingredients.js";
+import useAuth from "../hooks/useAuth.js";
+import LoginRequired from "../components/LoginRequired.jsx";
 import { getDday, STATUS_TEXT, josa } from "../utils/dday.js";
 import "../styles/ingredients.css";
 
 const PAGE_SIZE = 5;
 const URGENCY = { expired: 0, soon: 1, normal: 2 }; // 급한 순서: 경과 → 임박 → 정상
 
+// API의 종류 값을 현재 냉장고 화면에서 사용하는 한글 값으로 맞춥니다.
+function toPageItem(item) {
+  return { ...item, type: item.type === "seasoning" ? "조미료" : "식재료" };
+}
+
+// 서버의 오류 본문에서 사용자에게 표시할 메시지를 꺼냅니다.
+function errorMessage(error) {
+  try {
+    const { detail } = JSON.parse(error.message);
+    if (typeof detail === "string") return detail;
+    if (Array.isArray(detail)) return detail.map((entry) => entry.msg).join(" / ");
+  } catch { /* 일반 문자열 오류는 그대로 표시합니다. */ }
+  return error.message || "요청을 처리하지 못했습니다.";
+}
+
 // 02 냉장고 관리
 export default function Ingredients() {
-  // 처음엔 빈 냉장고 → '첫 등록' 화면이 보임
-  // 💡 표·조미료 화면을 미리 보고 싶으면 useState([]) 를 useState(mockIngredients) 로 바꾸기
-  // !!백엔드 연결후에 처음에 GET /재료목록 API로 받아온 값으로 바꾸기
+  const { isLoggedIn } = useAuth();
   const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const pending = useRef(false);
   const [tab, setTab] = useState("식재료");      // 식재료 | 조미료
   const [filter, setFilter] = useState("전체");  // 전체 | 임박 | 경과
   const [search, setSearch] = useState("");
@@ -21,6 +40,23 @@ export default function Ingredients() {
   const [modal, setModal] = useState({ open: false, type: "식재료" });
   const [toast, setToast] = useState("");
   const navigate = useNavigate();
+
+  // 로그인한 사용자의 보유 목록을 불러오고 화면을 떠난 요청의 결과는 무시합니다.
+  useEffect(() => {
+    let active = true;
+    setItems([]);
+    setLoadError("");
+    if (!isLoggedIn) {
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    fetchIngredients()
+      .then((data) => { if (active) setItems(data.map(toPageItem)); })
+      .catch((error) => { if (active) setLoadError(errorMessage(error)); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, [isLoggedIn]);
 
   // 식재료: D-day 계산 + 급한 순서로 정렬
   const foods = useMemo(
@@ -51,6 +87,9 @@ export default function Ingredients() {
   // 탭·필터·검색이 바뀌면 1페이지로
   useEffect(() => setPage(1), [tab, filter, search]);
 
+  // 마지막 페이지의 항목을 삭제한 경우 남아 있는 페이지로 이동합니다.
+  useEffect(() => setPage((current) => Math.min(current, totalPages)), [totalPages]);
+
   // 알림은 2.5초 뒤 사라짐
   useEffect(() => {
     if (!toast) return;
@@ -61,21 +100,47 @@ export default function Ingredients() {
   const openModal = (type) => setModal({ open: true, type });
   const closeModal = () => setModal((m) => ({ ...m, open: false }));
 
-  // 등록 → 새로고침 없이 목록에 바로 추가
-  const handleAdd = (newItem) => {
-    // TODO(백엔드 연결): POST 요청 후, 서버가 돌려준 재료(id 포함)로 추가하기
-    setItems((prev) => [...prev, { ...newItem, id: Date.now() }]);
-    closeModal();
-    setTab(newItem.type);
-    setFilter("전체");
-    setToast(`🧊 ${newItem.name}${josa(newItem.name, "이", "가")} 냉장고에 들어갔어요!`);
+  // 서버 저장 성공 후 반환된 실제 ID와 원본 수량으로 목록에 추가합니다.
+  const handleAdd = async (newItem) => {
+    if (pending.current) throw new Error("이전 요청을 처리 중입니다.");
+    pending.current = true;
+    setBusy(true);
+    try {
+      const saved = toPageItem(await createIngredient(newItem));
+      setItems((prev) => [...prev, saved]);
+      closeModal();
+      setTab(saved.type);
+      setFilter("전체");
+      setSearch("");
+      setToast(`🧊 ${saved.name}${josa(saved.name, "이", "가")} 냉장고에 들어갔어요!`);
+    } catch (error) {
+      throw new Error(errorMessage(error));
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
   };
 
-  const handleDelete = (item) => {
-    // TODO(백엔드 연결): DELETE 요청
-    setItems((prev) => prev.filter((i) => i.id !== item.id));
-    setToast(`${item.name}${josa(item.name, "을", "를")} 냉장고에서 뺐어요.`);
+  // 서버 삭제 성공 시에만 화면에서 제거하고 실패하면 목록을 유지합니다.
+  const handleDelete = async (item) => {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    try {
+      await removeIngredient(item.id);
+      setItems((prev) => prev.filter((i) => i.id !== item.id));
+      setToast(`${item.name}${josa(item.name, "을", "를")} 냉장고에서 뺐어요.`);
+    } catch (error) {
+      setToast(errorMessage(error));
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
   };
+
+  if (!isLoggedIn) return <LoginRequired />;
+  if (loading) return <p role="status">냉장고 목록을 불러오는 중입니다.</p>;
+  if (loadError) return <p role="alert">{loadError}</p>;
 
   return (
     <div className="ingredients">
@@ -84,7 +149,7 @@ export default function Ingredients() {
           <h1>내 냉장고</h1>
           <p className="muted">등록된 재료를 확인하고 유통기한을 관리하세요.</p>
         </div>
-        <button className="btn primary lg" onClick={() => openModal(tab)}>+ 재료 추가</button>
+        <button disabled={busy} className="btn primary lg" onClick={() => openModal(tab)}>+ 재료 추가</button>
       </div>
 
       {items.length === 0 ? (
@@ -167,11 +232,11 @@ export default function Ingredients() {
                       <td className="actions">
                         {f.dday.status === "expired" ? (
                           <>
-                            <button className="small-btn danger" onClick={() => handleDelete(f)}>버리기</button>
+                            <button disabled={busy} className="small-btn danger" onClick={() => handleDelete(f)}>버리기</button>
                             <button className="small-btn blue" onClick={() => navigate("/recipes")}>레시피 찾기</button>
                           </>
                         ) : (
-                          <button className="small-btn" onClick={() => handleDelete(f)}>삭제</button>
+                          <button disabled={busy} className="small-btn" onClick={() => handleDelete(f)}>삭제</button>
                         )}
                       </td>
                     </tr>
@@ -200,14 +265,14 @@ export default function Ingredients() {
           )
         ) : (
           <>
-            <p className="muted small">ⓘ 조미료는 수량·유통기한 없이 있는지만 관리해요.</p>
+            <p className="muted small">조미료도 수량과 유통기한을 입력해 등록합니다.</p>
             <div className="season-grid">
               {filteredSeasonings.map((s) => (
                 <div key={s.id} className="season-card">
                   <span className="check">✓</span>
                   <span className="season-name">{s.name}</span>
                   <span className="have">있음</span>
-                  <button className="icon-btn" aria-label={`${s.name} 삭제`} onClick={() => handleDelete(s)}>✕</button>
+                  <button disabled={busy} className="icon-btn" aria-label={`${s.name} 삭제`} onClick={() => handleDelete(s)}>✕</button>
                 </div>
               ))}
               <button className="season-card add" onClick={() => openModal("조미료")}>+ 조미료 추가</button>
