@@ -42,9 +42,13 @@ export default function AuthPage({ initialMode = "login" }) {
 
       // 실패하면 서버 메시지 보여주기
       if (!res.ok) {
-        setMessage(text);
-        return;
-      }
+  setMessage(
+    isSignup
+      ? "회원가입에 실패했어요. 입력한 내용을 다시 확인해 주세요."
+      : "이메일 또는 비밀번호가 올바르지 않아요."
+  );
+  return;
+}
 
       // 회원가입 성공 → 로그인 화면으로
       if (isSignup) {
@@ -60,7 +64,7 @@ export default function AuthPage({ initialMode = "login" }) {
         setMessage("토큰을 못 찾았어요: " + text);
         return;
       }
-      setUserName(data.username || "사용자");
+      setUserName(data.username || data.user?.username || data.user_name || "사용자");
       setToken(token);
       navigate("/");
     } catch {
