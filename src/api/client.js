@@ -1,4 +1,4 @@
-export const API_BASE = "http://localhost:8000";
+export const API_BASE = "https://backend-production-a7e5ed21.up.railway.app";
 
 const TOKEN_KEY = "accessToken";
 const USER_KEY = "userName";

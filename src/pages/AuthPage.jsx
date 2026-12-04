@@ -4,7 +4,7 @@ import AuthIllustration from "../components/AuthIllustration.jsx";
 import { setToken, setUserName } from "../api/client.js";
 import "../styles/auth.css";
 
-const API = "http://localhost:8000/service/auth";
+const API = "https://backend-production-a7e5ed21.up.railway.app/service/auth";
 
 export default function AuthPage({ initialMode = "login" }) {
   const isSignup = initialMode === "signup";
