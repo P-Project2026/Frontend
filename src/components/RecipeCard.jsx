@@ -40,7 +40,14 @@ export default function RecipeCard({ recipe, best }) {
         </div>
       </div>
 
-      <Link to={`/recipes/${recipe.id}`} className="rc-link">레시피 자세히 보기 →</Link>
+      {/* 추천 API의 reason, badge를 상세 페이지로 같이 넘김 */}
+      <Link
+        to={`/recipes/${recipe.id}`}
+        state={{ reason: recipe.reason, badge: recipe.badge }}
+        className="rc-link"
+      >
+        레시피 자세히 보기 →
+      </Link>
     </article>
   );
 }

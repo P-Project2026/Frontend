@@ -1,4 +1,5 @@
 import { getDday } from "./dday.js";
+import { josa } from "./dday.js";
 
 export function recommendRecipes(recipes, items, { text = "", chips = [] } = {}) {
   const have = new Set(items.map((it) => it.name));
@@ -34,7 +35,20 @@ export function recommendRecipes(recipes, items, { text = "", chips = [] } = {})
   list = list
     .filter((r) => r.owned.length > 0)
     .sort((a, b) => b.score - a.score)
-    .slice(0, 3);
+    .slice(0, 3)
+    // 상세 페이지로 넘길 badge, reason
+    // AI 추천 API가 나오면 응답의 badge, reason을 그대로 넣기
+    .map((r) => {
+      const urgent = [...r.soonUsed].sort((a, b) => soonMap.get(a) - soonMap.get(b))[0];
+      const d = urgent ? soonMap.get(urgent) : null;
+      return {
+        ...r,
+        badge: urgent ? `${d === 0 ? "D-Day" : `D-${d}`} ${urgent} 사용` : null,
+        reason: urgent
+          ? `유통기한이 임박한 ${urgent}${josa(urgent, "을", "를")} 먼저 쓸 수 있어 지금 냉장고에 잘 맞는 요리예요.`
+          : `냉장고 재료 ${r.owned.length}개를 활용할 수 있는 요리예요.`,
+      };
+    });
 
   // 말풍선 문구
   let title = "";
