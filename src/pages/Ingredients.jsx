@@ -12,7 +12,7 @@ const URGENCY = { expired: 0, soon: 1, normal: 2 }; // 급한 순서: 경과 →
 
 // API의 종류 값을 현재 냉장고 화면에서 사용하는 한글 값으로 맞춥니다.
 function toPageItem(item) {
-  return { ...item, type: item.type === "seasoning" ? "조미료" : "식재료" };
+  return { ...item, type: (item.type === "seasoning" || item.type === "조미료") ? "조미료" : "식재료" };
 }
 
 // 서버의 오류 본문에서 사용자에게 표시할 메시지를 꺼냅니다.
@@ -62,7 +62,7 @@ export default function Ingredients() {
   const foods = useMemo(
     () =>
       items
-        .filter((i) => i.type === "식재료")
+        .filter((i) => i.type === "식재료" && i.expiry)
         .map((i) => ({ ...i, dday: getDday(i.expiry) }))
         .sort((a, b) => URGENCY[a.dday.status] - URGENCY[b.dday.status] || a.dday.diff - b.dday.diff),
     [items]
