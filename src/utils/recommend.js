@@ -1,4 +1,4 @@
-import { getDday } from "./dday.js";
+import { daysLeft } from "./recipeMatch.js";
 import { josa } from "./dday.js";
 
 export function recommendRecipes(recipes, items, { text = "", chips = [] } = {}) {
@@ -6,7 +6,7 @@ export function recommendRecipes(recipes, items, { text = "", chips = [] } = {})
 
   // 임박 재료(D-0 ~ D-3) 이름 → 남은 날
   const soonMap = new Map();
-    items.forEach((it) => {
+  items.forEach((it) => {
     const d = daysLeft(it);
     if (d !== null && d >= 0 && d <= 3) soonMap.set(it.name, d);
   });
