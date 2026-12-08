@@ -187,3 +187,10 @@
   .ud-cols span:last-child { display: none; }
   .ud-left { grid-column: 1 / -1; text-align: left; }
 }
+/* 조리 설명이 길 때 줄바꿈 */
+.rd-step { padding-top: 12px; padding-bottom: 12px; line-height: 1.5; }
+/* 팝업 오류 문구 */
+.ud-error {
+  margin: 10px 0 0; padding: 10px 14px; border-radius: 10px;
+  background: #FEE2E2; color: #DC2626; font-size: 13px; font-weight: 700;
+}

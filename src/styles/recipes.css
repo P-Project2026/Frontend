@@ -94,3 +94,10 @@
   .result-head { flex-direction: column; align-items: flex-start; }
   .rc-grid { grid-template-columns: 1fr; }
 }
+/* AI 추천 배지 */
+.rc-badges { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 14px; }
+.rc-badge {
+  padding: 4px 10px; border-radius: 999px;
+  background: #E8F0FE; color: #1D4ED8;
+  font-size: 12px; font-weight: 700;
+}

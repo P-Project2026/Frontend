@@ -1,45 +1,66 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import useAuth from "../hooks/useAuth.js";
+import { fetchRandomRecipe } from "../api/recipes.js";
 import "../styles/fridge.css";
 
-// ⚠️ 가짜 메뉴 데이터 — 나중에 AI 추천 API 결과로 바꾸기
-const MENUS = [
-  { id: 101, name: "두부조림" },
-  { id: 102, name: "계란말이" },
-  { id: 103, name: "시금치 된장국" },
-  { id: 104, name: "마파두부" },
-  { id: 105, name: "양파 계란덮밥" },
-  { id: 106, name: "대파 계란볶음밥" },
-  { id: 107, name: "우유 계란찜" },
-];
-
-const pickRandom = (exceptId) => {
-  const pool = MENUS.filter((m) => m.id !== exceptId);
-  return pool[Math.floor(Math.random() * pool.length)];
-};
-
 // 01 홈 — '오늘 뭐 먹지?' 냉장고
-// 처음엔 문이 닫혀 있고, 문을 누르면 열리면서 랜덤 메뉴가 보임
-// '다른 메뉴 뽑기'를 누르면 문이 닫혔다가 다른 메뉴로 다시 열림
+// 처음엔 문이 닫혀 있고, 문을 누르면 열리면서 랜덤 레시피가 보임
+// '다른 메뉴 뽑기'를 누르면 문이 닫혔다가 다른 레시피로 다시 열림
 export default function TodayMenuFridge() {
-  const [menu, setMenu] = useState(() => pickRandom());
+  const { isLoggedIn } = useAuth();
+  const [menu, setMenu] = useState(null); // { recipe_id, canonical_dish }
+  const [message, setMessage] = useState("");
+  const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
   const timer = useRef(null);
   const navigate = useNavigate();
 
   useEffect(() => () => clearTimeout(timer.current), []);
 
-  const reroll = () => {
+  // 랜덤 레시피 API 호출
+  async function loadRandom() {
+    try {
+      const data = await fetchRandomRecipe();
+      setMenu(data);
+      setMessage("");
+    } catch (err) {
+      setMenu(null);
+      setMessage(err.status === 404 ? "추천할 레시피가 없어요" : "불러오지 못했어요");
+    }
+  }
+
+  // 로그인했으면 처음 한 번 뽑아 두기
+  useEffect(() => {
+    if (isLoggedIn) loadRandom();
+    else {
+      setMenu(null);
+      setMessage("로그인하면 추천해 드려요");
+    }
+  }, [isLoggedIn]);
+
+  const reroll = async () => {
+    if (!isLoggedIn) {
+      navigate("/login");
+      return;
+    }
+    if (busy) return;
     clearTimeout(timer.current);
     if (!open) {
       setOpen(true);
       return;
     }
+    setBusy(true);
     setOpen(false); // 문 닫기
-    timer.current = setTimeout(() => {
-      setMenu((prev) => pickRandom(prev.id)); // 메뉴 바꾸고
-      setOpen(true);                          // 다시 열기
-    }, 650);
+    // 문 닫히는 시간(0.65초)과 API 응답을 둘 다 기다린 뒤 다시 열기
+    await Promise.all([loadRandom(), new Promise((r) => (timer.current = setTimeout(r, 650)))]);
+    setOpen(true);
+    setBusy(false);
+  };
+
+  const goRecipe = () => {
+    if (!isLoggedIn) navigate("/login");
+    else if (menu) navigate(`/recipes/${menu.recipe_id}`);
   };
 
   return (
@@ -64,7 +85,7 @@ export default function TodayMenuFridge() {
               <span className="shelf top" />
               <div className={open ? "menu-card show" : "menu-card"}>
                 <span className="menu-tag">오늘은 이거!</span>
-                <strong>{menu.name}</strong>
+                <strong>{menu ? menu.canonical_dish : message || "불러오는 중..."}</strong>
               </div>
               <span className="shelf bottom" />
             </div>
@@ -93,8 +114,10 @@ export default function TodayMenuFridge() {
       </div>
 
       <div className="fridge-actions">
-        <button type="button" className="f-btn ghost" onClick={reroll}>다른 메뉴 뽑기</button>
-        <button type="button" className="f-btn primary" onClick={() => navigate(`/recipes/${menu.id}`)}>
+        <button type="button" className="f-btn ghost" onClick={reroll} disabled={busy}>
+          다른 메뉴 뽑기
+        </button>
+        <button type="button" className="f-btn primary" onClick={goRecipe} disabled={isLoggedIn && !menu}>
           레시피 보기
         </button>
       </div>
