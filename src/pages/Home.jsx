@@ -1,7 +1,7 @@
 import useAuth from "../hooks/useAuth.js";
 import useIngredients from "../hooks/useIngredients.js";
-import SummaryBar from "../components/SummaryBar.jsx";
 import ExpiringList from "../components/ExpiringList.jsx";
+import SavingsBanner from "../components/SavingsBanner.jsx";
 import LoginRequired from "../components/LoginRequired.jsx";
 import TodayMenuFridge from "../components/TodayMenuFridge.jsx";
 import "../styles/home.css";
@@ -19,7 +19,7 @@ export default function Home() {
         <p className="home-sub">식재료의 신선도부터 저녁 메뉴 추천까지 한눈에 관리합니다.</p>
       </div>
 
-      <SummaryBar items={items} isLoggedIn={isLoggedIn} />
+      <SavingsBanner amount={0} isLoggedIn={isLoggedIn} />
 
       <div className="home-grid">
         <section>

@@ -4,6 +4,7 @@ import LoginRequired from "../components/LoginRequired.jsx";
 import RecipeCard from "../components/RecipeCard.jsx";
 import { fetchAiRecommendations } from "../api/recipes.js";
 import "../styles/recipes.css";
+import RecipeImportModal from "../components/RecipeImportModal.jsx";
 
 // 칩을 누르면 요청 문장에 붙는 말
 const CHIPS = {
@@ -21,6 +22,7 @@ export default function Recipes() {
   const [list, setList] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [importOpen, setImportOpen] = useState(false); // 내 레시피 등록 창
   const requestId = useRef(0); // 늦게 도착한 예전 응답 무시용
 
   // 입력 문장 + 칩 → user_query
@@ -65,9 +67,16 @@ export default function Recipes() {
 
   return (
     <div className="recipes-page">
-      <div className="rcp-head">
-        <h1 className="rcp-title">AI 레시피 추천</h1>
-        <p className="rcp-sub">내 냉장고 재료를 바탕으로 AI가 직접 메뉴를 추천합니다.</p>
+      <div className="rcp-head rcp-head-row">
+        <div>
+          <h1 className="rcp-title">AI 레시피 추천</h1>
+          <p className="rcp-sub">내 냉장고 재료를 바탕으로 AI가 직접 메뉴를 추천합니다.</p>
+        </div>
+        {isLoggedIn && (
+          <button type="button" className="rcp-add-btn" onClick={() => setImportOpen(true)}>
+            + 내 레시피 등록
+          </button>
+        )}
       </div>
 
       <form className="ask-box" onSubmit={handleSubmit}>
@@ -141,6 +150,7 @@ export default function Recipes() {
           )}
         </>
       )}
+      <RecipeImportModal open={importOpen} onClose={() => setImportOpen(false)} />
     </div>
   );
 }

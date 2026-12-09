@@ -1,0 +1,24 @@
+.savings-banner {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  background: #E8F0FE;
+  border: 1px solid #DCE6F2;
+  border-radius: 16px;
+  padding: 24px 32px;
+}
+.savings-emoji {
+  flex-shrink: 0;
+  width: 56px; height: 56px; border-radius: 50%;
+  background: #fff;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28px;
+}
+.savings-title { margin: 0 0 6px; font-size: 22px; font-weight: 800; color: #0F2A4A; }
+.savings-title b { color: #1D4ED8; }
+.savings-sub { margin: 0; font-size: 14px; color: #52677F; }
+
+@media (max-width: 900px) {
+  .savings-banner { padding: 20px; }
+  .savings-title { font-size: 18px; }
+}

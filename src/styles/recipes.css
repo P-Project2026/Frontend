@@ -101,3 +101,4 @@
   background: #E8F0FE; color: #1D4ED8;
   font-size: 12px; font-weight: 700;
 }
+.rc-top + .rc-use { margin-top: 14px; }

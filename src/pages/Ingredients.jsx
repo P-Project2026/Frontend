@@ -85,7 +85,26 @@ export default function Ingredients() {
       setToast(err.message);
     }
   };
-
+  // 사진으로 여러 개 등록 → 하나씩 서버에 저장
+  const handleAddMany = async (list) => {
+    const saved = [];
+    const failed = [];
+    for (const it of list) {
+      try {
+        saved.push(await createIngredient(it));
+      } catch {
+        failed.push(it.name);
+      }
+    }
+    if (saved.length > 0) setItems((prev) => [...prev, ...saved]);
+    closeModal();
+    setTab("식재료");
+    setFilter("전체");
+    setToast(
+      `🧊 ${saved.length}개 재료가 냉장고에 들어갔어요!` +
+        (failed.length > 0 ? ` (${failed.join(", ")} 등록 실패)` : "")
+    );
+  };
   // 삭제 → 서버에서 지운 뒤 목록에서 빼기
   const handleDelete = async (item) => {
     try {
@@ -247,6 +266,7 @@ export default function Ingredients() {
         initialType={modal.type}
         onClose={closeModal}
         onAdd={handleAdd}
+        onAddMany={handleAddMany}
       />
 
       {toast && <div className="toast">{toast}</div>}

@@ -62,7 +62,7 @@ export default function UsedIngredientsModal({ open, ingredients = [], saving, e
           <h2 className="ud-title">사용한 재료 확인</h2>
           <button className="ud-close" onClick={onClose} disabled={saving} aria-label="닫기">✕</button>
         </div>
-        <p className="ud-sub">실제로 사용한 만큼만 냉장고에서 빼 드려요.</p>
+        <p className="ud-sub">레시피대로 채워 뒀어요. 실제로 쓴 만큼 고쳐 주세요.</p>
 
         {targets.length > 0 && (
           <div className="ud-cols">
@@ -74,13 +74,17 @@ export default function UsedIngredientsModal({ open, ingredients = [], saving, e
 
         {targets.map((i) => {
           const have = Number(i.display_owned_quantity);
+          const need = Number(i.display_required_quantity);
           const u = used[i.ingredient_id] ?? 0;
           const left = round(have - u);
           return (
             <div key={i.ingredient_id} className="ud-row">
               <div>
                 <p className="ud-name">{i.name}</p>
-                <p className="ud-have">보유 {have}{i.display_unit}</p>
+                <p className="ud-have">
+                  레시피 {need}{i.display_unit} · 보유 {have}{i.display_unit}
+                </p>
+                {need > have && <p className="ud-warn">보유량만큼만 뺄 수 있어요</p>}
               </div>
 
               <div className="ud-stepper">
