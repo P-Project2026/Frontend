@@ -3,6 +3,7 @@ import PhotoRegisterModal from "./PhotoRegisterModal.jsx";
 import "../styles/photo.css";
 
 const MAX_MB = 10;
+const TYPES = ["image/jpeg", "image/png", "image/webp"]; // 서버가 받는 형식
 
 // 재료 추가 팝업 맨 위: 영수증·화면 캡처로 등록 버튼
 // 사진을 고르면 '사진으로 재료 등록' 창이 열림
@@ -16,8 +17,8 @@ export default function PhotoUpload({ onAddMany }) {
     e.target.value = ""; // 같은 파일 다시 골라도 동작하게
     if (!picked) return;
 
-    if (!picked.type.startsWith("image/")) {
-      setMessage("사진 파일만 올릴 수 있어요.");
+    if (!TYPES.includes(picked.type)) {
+      setMessage("JPG, PNG, WebP 사진만 올릴 수 있어요.");
       return;
     }
     if (picked.size > MAX_MB * 1024 * 1024) {
@@ -30,7 +31,7 @@ export default function PhotoUpload({ onAddMany }) {
 
   return (
     <div className="photo-upload">
-      <input ref={inputRef} type="file" accept="image/*" className="photo-input" onChange={handleFile} />
+      <input ref={inputRef} type="file" accept="image/jpeg,image/png,image/webp" className="photo-input" onChange={handleFile} />
 
       <button type="button" className="photo-btn" onClick={() => inputRef.current?.click()}>
         <span className="photo-icon">📷</span>

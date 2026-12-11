@@ -69,3 +69,5 @@
   .pr-row { grid-template-columns: 24px 1fr 1fr; }
   .pr-row .input[type="date"], .pr-none { grid-column: 2 / -1; }
 }
+
+.pr-sub { display: block; margin-top: 4px; font-size: 13px; color: #EA580C; }

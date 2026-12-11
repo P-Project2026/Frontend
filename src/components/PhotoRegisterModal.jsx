@@ -7,7 +7,7 @@ const newRow = (item = {}) => ({
   checked: true,
   type: item.type || "식재료",
   name: item.name || "",
-  quantity: item.quantity ?? 1,
+  quantity: item.quantity ?? "", // 용량 확인 못 한 재료는 빈칸 → 사용자가 입력
   unit: item.unit || "개",
   expiry: "",
 });
@@ -49,11 +49,13 @@ export default function PhotoRegisterModal({ file, onRetake, onClose, onAddMany 
 
   const selected = rows.filter((r) => r.checked);
   const needExpiry = (r) => r.type === "식재료" && !r.expiry;
+  const needQty = (r) => !(Number(r.quantity) > 0);
 
   async function handleSubmit() {
     if (saving) return;
     if (selected.length === 0) return setError("등록할 재료를 선택해 주세요.");
     if (selected.some((r) => !r.name.trim())) return setError("재료 이름을 입력해 주세요.");
+    if (selected.some(needQty)) return setError("수량을 입력해 주세요.");
     if (selected.some(needExpiry)) return setError("식재료의 유통기한을 입력해 주세요.");
 
     setSaving(true);
@@ -63,7 +65,7 @@ export default function PhotoRegisterModal({ file, onRetake, onClose, onAddMany 
         selected.map((r) => ({
           type: r.type,
           name: r.name.trim(),
-          quantity: Number(r.quantity) || 1,
+          quantity: Number(r.quantity),
           unit: r.unit.trim() || "개",
           expiry: r.type === "식재료" ? r.expiry : "",
         }))
@@ -88,10 +90,16 @@ export default function PhotoRegisterModal({ file, onRetake, onClose, onAddMany 
           <img src={preview} alt="올린 사진" />
           <div>
             {status === "loading" && <p className="pr-state">🔍 사진에서 재료를 찾는 중이에요...</p>}
-            {status === "done" && (
+            {status === "done" && rows.length > 0 && (
               <p className="pr-state">
                 <b>{rows.length}개</b> 재료를 찾았어요. <b>유통기한</b>만 입력해 주세요.
+                {rows.some((r) => r.quantity === "") && (
+                  <span className="pr-sub">용량을 확인하지 못한 재료는 수량도 입력해 주세요.</span>
+                )}
               </p>
+            )}
+            {status === "done" && rows.length === 0 && (
+              <p className="pr-state">사진에서 등록할 재료를 찾지 못했어요. 아래에서 직접 추가해 주세요.</p>
             )}
             {status === "error" && <p className="pr-state error-text">{error}</p>}
             <button type="button" className="mini-btn" onClick={onRetake} disabled={saving}>다른 사진 올리기</button>
@@ -124,10 +132,11 @@ export default function PhotoRegisterModal({ file, onRetake, onClose, onAddMany 
                   </select>
                   <input className="input" value={r.name} onChange={(e) => update(r.key, "name", e.target.value)} />
                   <input
-                    className="input"
+                    className={(r.checked && error && needQty(r)) || r.quantity === "" ? "input need" : "input"}
                     type="number"
                     min="0"
                     step="0.5"
+                    placeholder="수량"
                     value={r.quantity}
                     onChange={(e) => update(r.key, "quantity", e.target.value)}
                   />

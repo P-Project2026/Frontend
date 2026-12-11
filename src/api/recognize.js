@@ -1,37 +1,52 @@
-import { API_BASE, getToken } from "./client.js";
+import { API_BASE, getToken, clearToken } from "./client.js";
 
-// API가 나오면 false로 바꾸고 아래 주소를 실제 주소로 맞추기
-const USE_MOCK = true;
-const RECOGNIZE_PATH = "/service/ingredient/recognize";
+// 영수증·화면 캡처 OCR (명세: POST /service/ingredient/ocr, multipart/form-data, 필드 image)
+const OCR_PATH = "/service/ingredient/ocr";
 
-// 영수증·화면 캡처 사진 → 재료 목록 [{ type, name, quantity, unit }]
+// 실패 상태 코드 → 화면 문구
+const MESSAGES = {
+  400: "사진 파일이 비어 있거나 손상됐어요. 다른 사진을 올려 주세요.",
+  413: "사진이 너무 커요. 10MB 이하로 올려 주세요.",
+  415: "JPG, PNG, WebP 사진만 올릴 수 있어요.",
+  422: "사진에서 글자를 찾지 못했어요. 영수증이 잘 보이게 다시 찍어 주세요.",
+  429: "지금 사진 인식 요청이 많아요. 잠시 후 다시 시도해 주세요.",
+  502: "사진 인식 중 오류가 났어요. 다시 시도해 주세요.",
+  503: "지금은 사진 인식 기능을 쓸 수 없어요. 잠시 후 다시 시도해 주세요.",
+  504: "사진 인식 시간이 초과됐어요. 다시 시도해 주세요.",
+};
+
+// 사진 → 재료 목록 [{ type, name, quantity, unit }]
+// quantity가 null(용량 확인 불가)이면 "" 로 바꿔서 사용자가 직접 입력하게 함
 export async function recognizePhoto(file) {
-  if (USE_MOCK) {
-    // 화면 확인용 가짜 결과 (1초 뒤 반환)
-    await new Promise((r) => setTimeout(r, 1000));
-    return [
-      { type: "식재료", name: "두부", quantity: 1, unit: "모" },
-      { type: "식재료", name: "계란", quantity: 10, unit: "개" },
-      { type: "식재료", name: "대파", quantity: 1, unit: "단" },
-      { type: "조미료", name: "간장", quantity: 1, unit: "병" },
-    ];
-  }
-
   const form = new FormData();
   form.append("image", file);
-  const res = await fetch(`${API_BASE}${RECOGNIZE_PATH}`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${getToken()}` }, // 사진은 Content-Type을 직접 넣지 않음
-    body: form,
-  });
-  if (!res.ok) throw new Error("사진에서 재료를 찾지 못했어요. 다시 찍어 주세요.");
+
+  const token = getToken();
+  let res;
+  try {
+    res = await fetch(`${API_BASE}${OCR_PATH}`, {
+      method: "POST",
+      // 사진을 보낼 때는 Content-Type을 직접 넣지 않음 (브라우저가 boundary까지 자동으로 넣어줌)
+      headers: token ? { Authorization: `Bearer ${token}` } : {},
+      body: form,
+    });
+  } catch {
+    throw new Error("서버에 연결할 수 없어요. 백엔드가 켜져 있는지 확인해 주세요.");
+  }
+
+  if (res.status === 401) {
+    clearToken();
+    throw new Error("로그인이 필요합니다.");
+  }
+  if (!res.ok) {
+    throw new Error(MESSAGES[res.status] || "사진을 인식하지 못했어요. 다시 시도해 주세요.");
+  }
 
   const data = await res.json();
-  const list = Array.isArray(data) ? data : data.items || [];
-  return list.map((d) => ({
+  return (data.items || []).map((d) => ({
     type: d.type === "조미료" ? "조미료" : "식재료",
     name: d.name,
-    quantity: Number(d.quantity) || 1,
+    quantity: d.quantity == null ? "" : Number(d.quantity),
     unit: d.unit || "개",
   }));
 }
