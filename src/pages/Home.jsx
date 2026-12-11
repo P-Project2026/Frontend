@@ -19,7 +19,7 @@ export default function Home() {
         <p className="home-sub">식재료의 신선도부터 저녁 메뉴 추천까지 한눈에 관리합니다.</p>
       </div>
 
-      <SavingsBanner amount={0} isLoggedIn={isLoggedIn} />
+      <SavingsBanner isLoggedIn={isLoggedIn} />
 
       <div className="home-grid">
         <section>

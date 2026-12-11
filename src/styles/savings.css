@@ -17,6 +17,7 @@
 .savings-title { margin: 0 0 6px; font-size: 22px; font-weight: 800; color: #0F2A4A; }
 .savings-title b { color: #1D4ED8; }
 .savings-sub { margin: 0; font-size: 14px; color: #52677F; }
+.savings-note { margin: 6px 0 0; font-size: 12px; color: #8A9AAE; }
 
 @media (max-width: 900px) {
   .savings-banner { padding: 20px; }

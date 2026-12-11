@@ -2,7 +2,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import useAuth from "../hooks/useAuth.js";
 import UsedIngredientsModal from "../components/UsedIngredientsModal.jsx";
-import { fetchRecipeDetail, completeRecipe, groupIngredients } from "../api/recipes.js";
+import SavingsPopup from "../components/SavingsPopup.jsx";
+import { fetchRecipeDetail, completeRecipe, groupIngredients, newRequestId } from "../api/recipes.js";
 import { fetchIngredients } from "../api/ingredients.js";
 import "../styles/recipe-detail.css";
 
@@ -21,7 +22,9 @@ export default function RecipeDetail() {
   const [saving, setSaving] = useState(false);
   const [modalError, setModalError] = useState("");
   const [notice, setNotice] = useState("");
+  const [result, setResult] = useState(null); // 차감 성공 결과 → 절약액 팝업
   const savingRef = useRef(false); // 버튼 연타로 두 번 차감되는 것 막기
+  const pendingRef = useRef(null); // 아직 성공 못 한 요리 완료 작업 { requestId, key }
 
   // 레시피 상세 불러오기 (보유량 비교 포함)
   const loadDetail = useCallback(async () => {
@@ -47,6 +50,7 @@ export default function RecipeDetail() {
 
   function openModal() {
     setNotice("");
+    setResult(null);
     setModalError("");
     setOpen(true);
   }
@@ -57,25 +61,46 @@ export default function RecipeDetail() {
     setSaving(true); // 버튼 비활성화
     setModalError("");
 
+    // 같은 내용으로 다시 보내는 거면 같은 request_id, 내용이 바뀌었으면 새 request_id
+    const key = JSON.stringify(usedList);
+    if (!pendingRef.current || pendingRef.current.key !== key) {
+      pendingRef.current = { requestId: newRequestId(), key };
+    }
+    const { requestId } = pendingRef.current;
+
     try {
-      const res = await completeRecipe(recipe.recipe_id, usedList);
+      let res;
+      for (let attempt = 1; ; attempt++) {
+        try {
+          res = await completeRecipe(recipe.recipe_id, usedList, requestId);
+          break;
+        } catch (err) {
+          // 네트워크 오류·503은 같은 request_id로 한 번 더 자동 재시도 (중복 차감 안 됨)
+          const retryable = !err.status || err.status === 503;
+          if (retryable && attempt < 2) {
+            await new Promise((r) => setTimeout(r, 1000));
+            continue;
+          }
+          throw err;
+        }
+      }
+
+      pendingRef.current = null; // 성공 → 다음 요리는 새 request_id
       setOpen(false);
-      setNotice(res?.message || "식재료 차감이 완료되었어요.");
+      setResult(res);
       // 냉장고 조회 API 다시 호출 + 상세(보유량) 새로고침
       await Promise.all([fetchIngredients().catch(() => null), loadDetail()]);
     } catch (err) {
       if (err.status === 409) {
-        // 보유량 부족 → 최신 재고로 다시 보여주고 사용량 재확인
+        // 보유량 부족 등 → 최신 재고로 다시 보여주고 사용량 재확인 (내용이 바뀌면 새 request_id)
+        pendingRef.current = null;
         await loadDetail();
         setModalError(`${err.message} 최신 보유량으로 다시 확인해 주세요.`);
-      } else if (err.status === 503) {
-        setModalError("다른 작업이 진행 중이에요. 잠시 후 다시 시도해 주세요.");
-      } else if (!err.status) {
-        // 응답 유실 → 자동으로 다시 보내지 않고 재고부터 확인
-        setOpen(false);
-        await loadDetail();
-        setNotice("응답을 받지 못했어요. 재고가 줄었는지 확인한 뒤 다시 시도해 주세요.");
+      } else if (!err.status || err.status === 503) {
+        // request_id를 그대로 두고, 다시 누르면 같은 요청으로 재시도
+        setModalError("연결이 불안정해요. 다시 눌러 주세요. (두 번 차감되지 않아요)");
       } else {
+        pendingRef.current = null;
         setModalError(err.message);
       }
     } finally {
@@ -197,6 +222,7 @@ export default function RecipeDetail() {
         {/* 아래 버튼 */}
         <div className="rd-actions">
           {notice && <p className="rd-notice">{notice}</p>}
+
           <div className="rd-btns">
             <button className="rd-done" onClick={openModal}>요리 완료! 재료 차감하기</button>
             <Link to="/recipes" className="rd-other">다른 레시피 보기</Link>
@@ -214,6 +240,17 @@ export default function RecipeDetail() {
         error={modalError}
         onClose={() => setOpen(false)}
         onConfirm={handleConfirm}
+      />
+
+      {/* 요리 완료 후 절약액 팝업 (성공 응답 1번에 1번만 뜸) */}
+      <SavingsPopup
+        open={!!result}
+        savings={result?.savings}
+        dishName={recipe.canonical_dish}
+        onClose={() => {
+          setResult(null);
+          setNotice("사용한 재료를 냉장고에서 뺐어요.");
+        }}
       />
     </div>
   );

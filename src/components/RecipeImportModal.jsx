@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { isMock, parseRecipeFromLink, parseRecipeFromPhoto, saveMyRecipe } from "../api/recipeImport.js";
 import "../styles/recipe-import.css";
 
 const MAX_MB = 10;
+// 외부 API가 필요해서 아직 지원하지 않는 링크
+const UNSUPPORTED = ["instagram.com", "tiktok.com"];
 
 // 내 레시피 등록: 링크 또는 사진 → 자동 분석 → 확인·수정 → 저장
 export default function RecipeImportModal({ open, onClose }) {
-  const navigate = useNavigate();
   const fileRef = useRef(null);
 
   const [tab, setTab] = useState("link"); // link | photo
@@ -50,10 +50,14 @@ export default function RecipeImportModal({ open, onClose }) {
   async function handleParse() {
     setError("");
     if (tab === "link") {
+      let host = "";
       try {
-        new URL(url.trim());
+        host = new URL(url.trim()).hostname;
       } catch {
         return setError("올바른 링크를 붙여넣어 주세요. (https://...)");
+      }
+      if (UNSUPPORTED.some((d) => host.endsWith(d))) {
+        return setError("인스타그램·틱톡 링크는 아직 지원하지 않아요. 화면을 캡처해서 '사진으로 등록'을 이용해 주세요.");
       }
     } else if (!file) {
       return setError("레시피 사진을 올려 주세요.");
@@ -89,13 +93,8 @@ export default function RecipeImportModal({ open, onClose }) {
     setSaving(true);
     setError("");
     try {
-      const res = await saveMyRecipe(form);
-      if (res?.recipe_id) {
-        onClose();
-        navigate(`/recipes/${res.recipe_id}`);
-      } else {
-        setStep("done");
-      }
+      await saveMyRecipe(form);
+      setStep("done");
     } catch (err) {
       setError(err.message);
     } finally {
@@ -237,12 +236,13 @@ export default function RecipeImportModal({ open, onClose }) {
           </>
         )}
 
-        {/* 3) 완료 (API 연결 전 가짜 저장일 때) */}
+        {/* 3) 완료 */}
         {step === "done" && (
           <div className="ri-done">
             <span>🎉</span>
             <h3>레시피를 등록했어요!</h3>
-            {isMock && <p>지금은 화면 확인용이라 실제로 저장되지는 않았어요.</p>}
+            <p>관리자가 확인한 뒤 AI 추천에 반영돼요.</p>
+            {isMock && <p>(지금은 화면 확인용이라 실제로 저장되지는 않았어요.)</p>}
             <button type="button" className="ri-btn primary" onClick={onClose}>확인</button>
           </div>
         )}

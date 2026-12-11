@@ -21,12 +21,25 @@ export async function fetchAiRecommendations(userQuery = "") {
   return data?.recommendations || [];
 }
 
-// 요리 완료 → 사용한 재료 차감
+// 요리 완료 작업마다 새로 만드는 고유 ID (UUID)
+// crypto.randomUUID는 https·localhost에서만 되므로, 안 되면 직접 만들기
+export function newRequestId() {
+  if (window.crypto?.randomUUID) return window.crypto.randomUUID();
+  const b = window.crypto.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const h = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-${h.slice(12, 16)}-${h.slice(16, 20)}-${h.slice(20)}`;
+}
+
+// 요리 완료 → 사용한 재료 차감 + 절약액 기록
 // usedList: [{ ingredient_id, used_quantity, unit }]
-export function completeRecipe(recipeId, usedList) {
+// requestId: 같은 작업을 다시 보낼 때는 같은 값 (중복 차감 방지)
+// → { recipe_id, message, deducted_ingredients, savings }
+export function completeRecipe(recipeId, usedList, requestId) {
   return apiFetch(`/service/recipes/${recipeId}/complete`, {
     method: "POST",
-    body: JSON.stringify({ ingredients: usedList }),
+    body: JSON.stringify({ request_id: requestId, ingredients: usedList }),
   });
 }
 
