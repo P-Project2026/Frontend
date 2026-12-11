@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AddIngredientModal from "../components/AddIngredientModal.jsx";
-import { mockIngredients } from "../data/mockIngredients.js";
+import { getToken } from "../api/client.js";
+import { fetchIngredients, createIngredient, removeIngredient } from "../api/ingredients.js";
 import { getDday, STATUS_TEXT, josa } from "../utils/dday.js";
 import "../styles/ingredients.css";
 
@@ -10,10 +11,8 @@ const URGENCY = { expired: 0, soon: 1, normal: 2 }; // 급한 순서: 경과 →
 
 // 02 냉장고 관리
 export default function Ingredients() {
-  // 처음엔 빈 냉장고 → '첫 등록' 화면이 보임
-  // 💡 표·조미료 화면을 미리 보고 싶으면 useState([]) 를 useState(mockIngredients) 로 바꾸기
-  // !!백엔드 연결후에 처음에 GET /재료목록 API로 받아온 값으로 바꾸기
   const [items, setItems] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState("식재료");      // 식재료 | 조미료
   const [filter, setFilter] = useState("전체");  // 전체 | 임박 | 경과
   const [search, setSearch] = useState("");
@@ -22,11 +21,23 @@ export default function Ingredients() {
   const [toast, setToast] = useState("");
   const navigate = useNavigate();
 
+  // 처음 들어오면 서버에서 재료 불러오기 (로그인 안 했으면 로그인 화면으로)
+  useEffect(() => {
+    if (!getToken()) {
+      navigate("/login");
+      return;
+    }
+    fetchIngredients()
+      .then(setItems)
+      .catch((err) => setToast(err.message))
+      .finally(() => setLoading(false));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   // 식재료: D-day 계산 + 급한 순서로 정렬
   const foods = useMemo(
     () =>
       items
-        .filter((i) => i.type === "식재료")
+        .filter((i) => i.type === "식재료" && i.expiry)
         .map((i) => ({ ...i, dday: getDday(i.expiry) }))
         .sort((a, b) => URGENCY[a.dday.status] - URGENCY[b.dday.status] || a.dday.diff - b.dday.diff),
     [items]
@@ -61,20 +72,48 @@ export default function Ingredients() {
   const openModal = (type) => setModal({ open: true, type });
   const closeModal = () => setModal((m) => ({ ...m, open: false }));
 
-  // 등록 → 새로고침 없이 목록에 바로 추가
-  const handleAdd = (newItem) => {
-    // TODO(백엔드 연결): POST 요청 후, 서버가 돌려준 재료(id 포함)로 추가하기
-    setItems((prev) => [...prev, { ...newItem, id: Date.now() }]);
-    closeModal();
-    setTab(newItem.type);
-    setFilter("전체");
-    setToast(`🧊 ${newItem.name}${josa(newItem.name, "이", "가")} 냉장고에 들어갔어요!`);
+  // 등록 → 서버에 저장 후, 서버가 돌려준 재료(id 포함)로 목록에 추가
+  const handleAdd = async (newItem) => {
+    try {
+      const saved = await createIngredient(newItem);
+      setItems((prev) => [...prev, saved]);
+      closeModal();
+      setTab(saved.type);
+      setFilter("전체");
+      setToast(`🧊 ${saved.name}${josa(saved.name, "이", "가")} 냉장고에 들어갔어요!`);
+    } catch (err) {
+      setToast(err.message);
+    }
   };
-
-  const handleDelete = (item) => {
-    // TODO(백엔드 연결): DELETE 요청
-    setItems((prev) => prev.filter((i) => i.id !== item.id));
-    setToast(`${item.name}${josa(item.name, "을", "를")} 냉장고에서 뺐어요.`);
+  // 사진으로 여러 개 등록 → 하나씩 서버에 저장
+  const handleAddMany = async (list) => {
+    const saved = [];
+    const failed = [];
+    for (const it of list) {
+      try {
+        saved.push(await createIngredient(it));
+      } catch {
+        failed.push(it.name);
+      }
+    }
+    if (saved.length > 0) setItems((prev) => [...prev, ...saved]);
+    closeModal();
+    setTab("식재료");
+    setFilter("전체");
+    setToast(
+      `🧊 ${saved.length}개 재료가 냉장고에 들어갔어요!` +
+        (failed.length > 0 ? ` (${failed.join(", ")} 등록 실패)` : "")
+    );
+  };
+  // 삭제 → 서버에서 지운 뒤 목록에서 빼기
+  const handleDelete = async (item) => {
+    try {
+      await removeIngredient(item.id);
+      setItems((prev) => prev.filter((i) => i.id !== item.id));
+      setToast(`${item.name}${josa(item.name, "을", "를")} 냉장고에서 뺐어요.`);
+    } catch (err) {
+      setToast(err.message);
+    }
   };
 
   return (
@@ -87,7 +126,11 @@ export default function Ingredients() {
         <button className="btn primary lg" onClick={() => openModal(tab)}>+ 재료 추가</button>
       </div>
 
-      {items.length === 0 ? (
+      {loading ? (
+        <section className="card">
+          <p className="muted" style={{ textAlign: "center", padding: "60px 0" }}>재료를 불러오는 중...</p>
+        </section>
+      ) : items.length === 0 ? (
         // 재료가 하나도 없을 때: 첫 등록 화면
         <section className="card">
           <EmptyFridge onAdd={() => openModal("식재료")} />
@@ -223,6 +266,7 @@ export default function Ingredients() {
         initialType={modal.type}
         onClose={closeModal}
         onAdd={handleAdd}
+        onAddMany={handleAddMany}
       />
 
       {toast && <div className="toast">{toast}</div>}
