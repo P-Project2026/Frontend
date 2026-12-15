@@ -1,17 +1,13 @@
 import { useEffect, useRef, useState } from "react";
-import { isMock, parseRecipeFromLink, parseRecipeFromPhoto, saveMyRecipe } from "../api/recipeImport.js";
+import { isMock, parseRecipeFromPhoto, saveMyRecipe } from "../api/recipeImport.js";
 import "../styles/recipe-import.css";
 
 const MAX_MB = 10;
-// 외부 API가 필요해서 아직 지원하지 않는 링크
-const UNSUPPORTED = ["instagram.com", "tiktok.com"];
 
-// 내 레시피 등록: 링크 또는 사진 → 자동 분석 → 확인·수정 → 저장
+// 내 레시피 등록: 레시피 사진 → 자동 분석 → 확인·수정 → 저장
 export default function RecipeImportModal({ open, onClose }) {
   const fileRef = useRef(null);
 
-  const [tab, setTab] = useState("link"); // link | photo
-  const [url, setUrl] = useState("");
   const [file, setFile] = useState(null);
   const [preview, setPreview] = useState("");
   const [step, setStep] = useState("input"); // input | loading | edit | done
@@ -22,8 +18,6 @@ export default function RecipeImportModal({ open, onClose }) {
   // 열 때마다 처음 상태로
   useEffect(() => {
     if (!open) return;
-    setTab("link");
-    setUrl("");
     setFile(null);
     setPreview("");
     setStep("input");
@@ -49,23 +43,11 @@ export default function RecipeImportModal({ open, onClose }) {
 
   async function handleParse() {
     setError("");
-    if (tab === "link") {
-      let host = "";
-      try {
-        host = new URL(url.trim()).hostname;
-      } catch {
-        return setError("올바른 링크를 붙여넣어 주세요. (https://...)");
-      }
-      if (UNSUPPORTED.some((d) => host.endsWith(d))) {
-        return setError("인스타그램·틱톡 링크는 아직 지원하지 않아요. 화면을 캡처해서 '사진으로 등록'을 이용해 주세요.");
-      }
-    } else if (!file) {
-      return setError("레시피 사진을 올려 주세요.");
-    }
+    if (!file) return setError("레시피 사진을 올려 주세요.");
 
     setStep("loading");
     try {
-      const result = tab === "link" ? await parseRecipeFromLink(url.trim()) : await parseRecipeFromPhoto(file);
+      const result = await parseRecipeFromPhoto(file);
       if (result.ingredients.length === 0) result.ingredients.push({ name: "", amount: "" });
       if (result.steps.length === 0) result.steps.push({ desc: "" });
       setForm(result);
@@ -108,52 +90,31 @@ export default function RecipeImportModal({ open, onClose }) {
         <div className="ri-head">
           <div>
             <h2>내 레시피 등록</h2>
-            <p>링크나 레시피 화면 캡처를 올리면 재료와 순서를 자동으로 채워 줘요.</p>
+            <p>레시피 화면 캡처나 요리책 사진을 올리면 재료와 순서를 자동으로 채워 줘요.</p>
           </div>
           <button type="button" className="ri-close" onClick={onClose} disabled={saving} aria-label="닫기">✕</button>
         </div>
 
-        {/* 1) 링크 / 사진 입력 */}
+        {/* 1) 사진 입력 */}
         {(step === "input" || step === "loading") && (
           <>
-            <div className="ri-tabs">
-              <button type="button" className={tab === "link" ? "on" : ""} onClick={() => { setTab("link"); setError(""); }}>
-                🔗 링크로 등록
+            <input ref={fileRef} type="file" accept="image/*" className="ri-file" onChange={pickFile} />
+            {!file ? (
+              <button type="button" className="ri-drop" onClick={() => fileRef.current?.click()}>
+                <span className="ri-drop-icon">📷</span>
+                <b>레시피 사진 올리기</b>
+                <small>블로그·SNS 레시피 화면 캡처나 요리책 사진</small>
               </button>
-              <button type="button" className={tab === "photo" ? "on" : ""} onClick={() => { setTab("photo"); setError(""); }}>
-                📷 사진으로 등록
-              </button>
-            </div>
-
-            {tab === "link" ? (
-              <input
-                className="ri-input"
-                placeholder="레시피 링크를 붙여넣어 주세요 (예: https://www.10000recipe.com/...)"
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                disabled={step === "loading"}
-              />
             ) : (
-              <>
-                <input ref={fileRef} type="file" accept="image/*" className="ri-file" onChange={pickFile} />
-                {!file ? (
-                  <button type="button" className="ri-drop" onClick={() => fileRef.current?.click()}>
-                    <span className="ri-drop-icon">📷</span>
-                    <b>레시피 사진 올리기</b>
-                    <small>블로그·SNS 레시피 화면 캡처나 요리책 사진</small>
+              <div className="ri-picked">
+                <img src={preview} alt="레시피 사진" />
+                <div>
+                  <p>{file.name}</p>
+                  <button type="button" className="ri-mini" onClick={() => fileRef.current?.click()} disabled={step === "loading"}>
+                    다른 사진
                   </button>
-                ) : (
-                  <div className="ri-picked">
-                    <img src={preview} alt="레시피 사진" />
-                    <div>
-                      <p>{file.name}</p>
-                      <button type="button" className="ri-mini" onClick={() => fileRef.current?.click()} disabled={step === "loading"}>
-                        다른 사진
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </>
+                </div>
+              </div>
             )}
 
             {error && <p className="ri-error">{error}</p>}
