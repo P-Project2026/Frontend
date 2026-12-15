@@ -1,7 +1,7 @@
 import { API_BASE, apiFetch, getToken } from "./client.js";
 
 // TODO(백엔드 API): API가 나오면 false로 바꾸고 주소를 실제 주소로 맞추기
-const USE_MOCK = true;
+const USE_MOCK = false;
 const PATH_PHOTO = "/service/recipes/import/photo"; // 사진 → 레시피 분석
 const PATH_SAVE = "/service/recipes";               // 내 레시피 저장
 
