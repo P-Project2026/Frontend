@@ -1,8 +1,8 @@
-name: 프론트 GitHub Pages 배포
+name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: ["test/github-pages"]
+    branches: [test/github-pages]
   workflow_dispatch:
 
 permissions:
@@ -12,40 +12,30 @@ permissions:
 
 concurrency:
   group: pages
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   deploy:
     runs-on: ubuntu-latest
-
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
-
+    env:
+      VITE_API_BASE_URL: https://ssakssak.koreacentral.cloudapp.azure.com
     steps:
-      - name: 소스 가져오기
-        uses: actions/checkout@v4
-
-      - name: Node 설치
-        uses: actions/setup-node@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
         with:
           node-version: "22"
           cache: npm
-
-      - name: 패키지 설치
-        run: npm ci
-
-      - name: 빌드
-        run: npm run build
-
-      - name: Pages 설정
-        uses: actions/configure-pages@v5
-
-      - name: 빌드 결과 업로드
-        uses: actions/upload-pages-artifact@v3
+      - run: npm ci
+      - name: Validate Azure API URL
+        run: |
+          node -e 'const url = new URL(process.env.VITE_API_BASE_URL); if (url.protocol !== "https:" || url.pathname !== "/" || url.search || url.hash) throw new Error("Set VITE_API_BASE_URL to the public HTTPS backend origin")'
+      - run: npm run build -- --mode pages
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
         with:
           path: dist
-
-      - name: 배포
-        id: deployment
+      - id: deployment
         uses: actions/deploy-pages@v4

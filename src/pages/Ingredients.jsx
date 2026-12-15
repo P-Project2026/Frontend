@@ -1,38 +1,18 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import AddIngredientModal from "../components/AddIngredientModal.jsx";
-import { createIngredient, fetchIngredients, removeIngredient } from "../api/ingredients.js";
-import useAuth from "../hooks/useAuth.js";
-import LoginRequired from "../components/LoginRequired.jsx";
+import { getToken } from "../api/client.js";
+import { fetchIngredients, createIngredient, removeIngredient } from "../api/ingredients.js";
 import { getDday, STATUS_TEXT, josa } from "../utils/dday.js";
 import "../styles/ingredients.css";
 
 const PAGE_SIZE = 5;
 const URGENCY = { expired: 0, soon: 1, normal: 2 }; // 급한 순서: 경과 → 임박 → 정상
 
-// API의 종류 값을 현재 냉장고 화면에서 사용하는 한글 값으로 맞춥니다.
-function toPageItem(item) {
-  return { ...item, type: (item.type === "seasoning" || item.type === "조미료") ? "조미료" : "식재료" };
-}
-
-// 서버의 오류 본문에서 사용자에게 표시할 메시지를 꺼냅니다.
-function errorMessage(error) {
-  try {
-    const { detail } = JSON.parse(error.message);
-    if (typeof detail === "string") return detail;
-    if (Array.isArray(detail)) return detail.map((entry) => entry.msg).join(" / ");
-  } catch { /* 일반 문자열 오류는 그대로 표시합니다. */ }
-  return error.message || "요청을 처리하지 못했습니다.";
-}
-
 // 02 냉장고 관리
 export default function Ingredients() {
-  const { isLoggedIn } = useAuth();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [loadError, setLoadError] = useState("");
-  const [busy, setBusy] = useState(false);
-  const pending = useRef(false);
   const [tab, setTab] = useState("식재료");      // 식재료 | 조미료
   const [filter, setFilter] = useState("전체");  // 전체 | 임박 | 경과
   const [search, setSearch] = useState("");
@@ -41,22 +21,17 @@ export default function Ingredients() {
   const [toast, setToast] = useState("");
   const navigate = useNavigate();
 
-  // 로그인한 사용자의 보유 목록을 불러오고 화면을 떠난 요청의 결과는 무시합니다.
+  // 처음 들어오면 서버에서 재료 불러오기 (로그인 안 했으면 로그인 화면으로)
   useEffect(() => {
-    let active = true;
-    setItems([]);
-    setLoadError("");
-    if (!isLoggedIn) {
-      setLoading(false);
+    if (!getToken()) {
+      navigate("/login");
       return;
     }
-    setLoading(true);
     fetchIngredients()
-      .then((data) => { if (active) setItems(data.map(toPageItem)); })
-      .catch((error) => { if (active) setLoadError(errorMessage(error)); })
-      .finally(() => { if (active) setLoading(false); });
-    return () => { active = false; };
-  }, [isLoggedIn]);
+      .then(setItems)
+      .catch((err) => setToast(err.message))
+      .finally(() => setLoading(false));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // 식재료: D-day 계산 + 급한 순서로 정렬
   const foods = useMemo(
@@ -87,9 +62,6 @@ export default function Ingredients() {
   // 탭·필터·검색이 바뀌면 1페이지로
   useEffect(() => setPage(1), [tab, filter, search]);
 
-  // 마지막 페이지의 항목을 삭제한 경우 남아 있는 페이지로 이동합니다.
-  useEffect(() => setPage((current) => Math.min(current, totalPages)), [totalPages]);
-
   // 알림은 2.5초 뒤 사라짐
   useEffect(() => {
     if (!toast) return;
@@ -100,47 +72,49 @@ export default function Ingredients() {
   const openModal = (type) => setModal({ open: true, type });
   const closeModal = () => setModal((m) => ({ ...m, open: false }));
 
-  // 서버 저장 성공 후 반환된 실제 ID와 원본 수량으로 목록에 추가합니다.
+  // 등록 → 서버에 저장 후, 서버가 돌려준 재료(id 포함)로 목록에 추가
   const handleAdd = async (newItem) => {
-    if (pending.current) throw new Error("이전 요청을 처리 중입니다.");
-    pending.current = true;
-    setBusy(true);
     try {
-      const saved = toPageItem(await createIngredient(newItem));
+      const saved = await createIngredient(newItem);
       setItems((prev) => [...prev, saved]);
       closeModal();
       setTab(saved.type);
       setFilter("전체");
-      setSearch("");
       setToast(`🧊 ${saved.name}${josa(saved.name, "이", "가")} 냉장고에 들어갔어요!`);
-    } catch (error) {
-      throw new Error(errorMessage(error));
-    } finally {
-      pending.current = false;
-      setBusy(false);
+    } catch (err) {
+      setToast(err.message);
     }
   };
-
-  // 서버 삭제 성공 시에만 화면에서 제거하고 실패하면 목록을 유지합니다.
+  // 사진으로 여러 개 등록 → 하나씩 서버에 저장
+  const handleAddMany = async (list) => {
+    const saved = [];
+    const failed = [];
+    for (const it of list) {
+      try {
+        saved.push(await createIngredient(it));
+      } catch {
+        failed.push(it.name);
+      }
+    }
+    if (saved.length > 0) setItems((prev) => [...prev, ...saved]);
+    closeModal();
+    setTab("식재료");
+    setFilter("전체");
+    setToast(
+      `🧊 ${saved.length}개 재료가 냉장고에 들어갔어요!` +
+        (failed.length > 0 ? ` (${failed.join(", ")} 등록 실패)` : "")
+    );
+  };
+  // 삭제 → 서버에서 지운 뒤 목록에서 빼기
   const handleDelete = async (item) => {
-    if (pending.current) return;
-    pending.current = true;
-    setBusy(true);
     try {
       await removeIngredient(item.id);
       setItems((prev) => prev.filter((i) => i.id !== item.id));
       setToast(`${item.name}${josa(item.name, "을", "를")} 냉장고에서 뺐어요.`);
-    } catch (error) {
-      setToast(errorMessage(error));
-    } finally {
-      pending.current = false;
-      setBusy(false);
+    } catch (err) {
+      setToast(err.message);
     }
   };
-
-  if (!isLoggedIn) return <LoginRequired />;
-  if (loading) return <p role="status">냉장고 목록을 불러오는 중입니다.</p>;
-  if (loadError) return <p role="alert">{loadError}</p>;
 
   return (
     <div className="ingredients">
@@ -149,10 +123,14 @@ export default function Ingredients() {
           <h1>내 냉장고</h1>
           <p className="muted">등록된 재료를 확인하고 유통기한을 관리하세요.</p>
         </div>
-        <button disabled={busy} className="btn primary lg" onClick={() => openModal(tab)}>+ 재료 추가</button>
+        <button className="btn primary lg" onClick={() => openModal(tab)}>+ 재료 추가</button>
       </div>
 
-      {items.length === 0 ? (
+      {loading ? (
+        <section className="card">
+          <p className="muted" style={{ textAlign: "center", padding: "60px 0" }}>재료를 불러오는 중...</p>
+        </section>
+      ) : items.length === 0 ? (
         // 재료가 하나도 없을 때: 첫 등록 화면
         <section className="card">
           <EmptyFridge onAdd={() => openModal("식재료")} />
@@ -232,11 +210,11 @@ export default function Ingredients() {
                       <td className="actions">
                         {f.dday.status === "expired" ? (
                           <>
-                            <button disabled={busy} className="small-btn danger" onClick={() => handleDelete(f)}>버리기</button>
+                            <button className="small-btn danger" onClick={() => handleDelete(f)}>버리기</button>
                             <button className="small-btn blue" onClick={() => navigate("/recipes")}>레시피 찾기</button>
                           </>
                         ) : (
-                          <button disabled={busy} className="small-btn" onClick={() => handleDelete(f)}>삭제</button>
+                          <button className="small-btn" onClick={() => handleDelete(f)}>삭제</button>
                         )}
                       </td>
                     </tr>
@@ -265,14 +243,14 @@ export default function Ingredients() {
           )
         ) : (
           <>
-            <p className="muted small">조미료도 수량과 유통기한을 입력해 등록합니다.</p>
+            <p className="muted small">ⓘ 조미료는 수량·유통기한 없이 있는지만 관리해요.</p>
             <div className="season-grid">
               {filteredSeasonings.map((s) => (
                 <div key={s.id} className="season-card">
                   <span className="check">✓</span>
                   <span className="season-name">{s.name}</span>
                   <span className="have">있음</span>
-                  <button disabled={busy} className="icon-btn" aria-label={`${s.name} 삭제`} onClick={() => handleDelete(s)}>✕</button>
+                  <button className="icon-btn" aria-label={`${s.name} 삭제`} onClick={() => handleDelete(s)}>✕</button>
                 </div>
               ))}
               <button className="season-card add" onClick={() => openModal("조미료")}>+ 조미료 추가</button>
@@ -288,6 +266,7 @@ export default function Ingredients() {
         initialType={modal.type}
         onClose={closeModal}
         onAdd={handleAdd}
+        onAddMany={handleAddMany}
       />
 
       {toast && <div className="toast">{toast}</div>}

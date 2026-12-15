@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import AuthIllustration from "../components/AuthIllustration.jsx";
-import { setToken, setUserName } from "../api/client.js";
+import { API_BASE, setToken, setUserName } from "../api/client.js";
 import "../styles/auth.css";
 
-const API = "https://backend-production-a7e5ed21.up.railway.app/service/auth";
+const API = `${API_BASE}/service/auth`;
 
 export default function AuthPage({ initialMode = "login" }) {
   const isSignup = initialMode === "signup";

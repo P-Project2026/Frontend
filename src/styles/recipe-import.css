@@ -1,0 +1,94 @@
+/* ===== AI 레시피 추천: 제목 줄 + 내 레시피 등록 버튼 ===== */
+.rcp-head-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; }
+.rcp-add-btn {
+  flex-shrink: 0; height: 46px; padding: 0 22px;
+  border: 1px solid #1D4ED8; border-radius: 10px;
+  background: #fff; color: #1D4ED8;
+  font-size: 15px; font-weight: 700; cursor: pointer;
+}
+.rcp-add-btn:hover { background: #E8F0FE; }
+
+/* ===== 내 레시피 등록 창 ===== */
+.ri-overlay {
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(15, 42, 74, 0.45);
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+}
+.ri-modal {
+  width: 100%; max-width: 640px; max-height: 90vh; overflow-y: auto;
+  background: #fff; border-radius: 20px; padding: 28px 30px;
+}
+.ri-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 20px; }
+.ri-head h2 { margin: 0 0 6px; font-size: 22px; font-weight: 800; color: #0F2A4A; }
+.ri-head p { margin: 0; font-size: 14px; color: #52677F; }
+.ri-close { border: none; background: none; font-size: 20px; color: #52677F; cursor: pointer; }
+
+.ri-tabs { display: flex; gap: 6px; padding: 4px; margin-bottom: 16px; background: #EEF2F6; border-radius: 10px; }
+.ri-tabs button {
+  flex: 1; height: 40px; border: none; border-radius: 8px; background: transparent;
+  font-size: 14px; font-weight: 700; color: #52677F; cursor: pointer;
+}
+.ri-tabs button.on { background: #fff; color: #1D4ED8; box-shadow: 0 1px 3px rgba(15, 42, 74, 0.12); }
+
+.ri-input {
+  width: 100%; box-sizing: border-box;
+  height: 46px; padding: 0 14px;
+  border: 1px solid #DCE6F2; border-radius: 10px; background: #F5F8FC;
+  font-size: 14px; color: #0F2A4A; font-family: inherit;
+}
+textarea.ri-input { height: auto; padding: 10px 14px; resize: vertical; line-height: 1.5; }
+.ri-input:focus { outline: none; border-color: #1D4ED8; background: #fff; }
+
+.ri-file { display: none; }
+.ri-drop {
+  width: 100%; padding: 28px 0;
+  border: 1.5px dashed #9DB4D3; border-radius: 12px; background: #F5F8FC;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; cursor: pointer;
+}
+.ri-drop:hover { border-color: #1D4ED8; background: #E8F0FE; }
+.ri-drop-icon { font-size: 30px; }
+.ri-drop b { font-size: 15px; color: #0F2A4A; }
+.ri-drop small { font-size: 13px; color: #52677F; }
+.ri-picked { display: flex; align-items: center; gap: 14px; padding: 12px; border: 1px solid #DCE6F2; border-radius: 12px; }
+.ri-picked img { width: 80px; height: 80px; object-fit: cover; border-radius: 8px; }
+.ri-picked p { margin: 0 0 8px; font-size: 14px; font-weight: 700; color: #0F2A4A; }
+.ri-mini {
+  padding: 5px 12px; border: none; border-radius: 6px;
+  background: #E8F0FE; color: #1D4ED8; font-size: 12px; font-weight: 700; cursor: pointer;
+}
+
+.ri-guide { margin: 0 0 16px; padding: 12px 14px; border-radius: 10px; background: #E8F0FE; color: #1D4ED8; font-size: 14px; font-weight: 700; }
+.ri-label { display: block; margin: 16px 0 8px; font-size: 13px; font-weight: 700; color: #0F2A4A; }
+.ri-row3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.ri-row3 .ri-label { margin-top: 16px; }
+
+.ri-ing { display: grid; grid-template-columns: 1fr 1fr 36px; gap: 8px; margin-bottom: 8px; }
+.ri-step { display: grid; grid-template-columns: 28px 1fr 36px; gap: 8px; align-items: center; margin-bottom: 8px; }
+.ri-num {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: #1D4ED8; color: #fff; font-size: 12px; font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+}
+.ri-del { height: 36px; border: none; border-radius: 8px; background: #EEF2F6; color: #52677F; cursor: pointer; }
+.ri-add {
+  padding: 8px 14px; border: none; border-radius: 8px; background: #EEF2F6;
+  color: #2B4462; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+
+.ri-error { margin: 12px 0 0; font-size: 13px; font-weight: 700; color: #DC2626; }
+.ri-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 24px; }
+.ri-btn { height: 48px; padding: 0 24px; border-radius: 10px; font-size: 15px; font-weight: 700; cursor: pointer; }
+.ri-btn.ghost { border: 1px solid #DCE6F2; background: #fff; color: #0F2A4A; }
+.ri-btn.primary { border: none; background: #1D4ED8; color: #fff; }
+.ri-btn:disabled { opacity: 0.6; cursor: default; }
+
+.ri-done { text-align: center; padding: 20px 0 6px; }
+.ri-done span { font-size: 44px; }
+.ri-done h3 { margin: 10px 0 6px; font-size: 20px; color: #0F2A4A; }
+.ri-done p { margin: 0 0 20px; font-size: 14px; color: #52677F; }
+
+@media (max-width: 640px) {
+  .rcp-head-row { flex-direction: column; align-items: stretch; }
+  .ri-modal { padding: 20px; }
+  .ri-row3 { grid-template-columns: 1fr; }
+}
