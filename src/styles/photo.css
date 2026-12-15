@@ -1,0 +1,73 @@
+/* ===== 재료 추가 팝업: 사진 등록 버튼 ===== */
+.photo-upload { margin-bottom: 20px; }
+.photo-input { display: none; }
+.photo-btn {
+  width: 100%;
+  display: flex; align-items: center; gap: 14px;
+  padding: 16px 18px;
+  border: 1.5px dashed #9DB4D3; border-radius: 12px;
+  background: #F5F8FC;
+  text-align: left; cursor: pointer;
+}
+.photo-btn:hover { border-color: #1D4ED8; background: #E8F0FE; }
+.photo-icon {
+  flex-shrink: 0; width: 44px; height: 44px; border-radius: 50%;
+  background: #fff; display: flex; align-items: center; justify-content: center;
+  font-size: 22px;
+}
+.photo-btn b { display: block; font-size: 15px; color: #0F2A4A; }
+.photo-btn small { display: block; margin-top: 3px; font-size: 13px; color: #52677F; }
+.photo-msg { margin: 8px 0 0; font-size: 13px; color: #DC2626; }
+
+/* ===== 사진으로 재료 등록 창 ===== */
+.pr-overlay {
+  position: fixed; inset: 0; z-index: 200;
+  background: rgba(15, 42, 74, 0.45);
+  display: flex; align-items: center; justify-content: center;
+  padding: 20px;
+}
+.pr-modal {
+  width: 100%; max-width: 860px; max-height: 90vh; overflow-y: auto;
+  background: #fff; border-radius: 20px; padding: 28px 32px;
+}
+.pr-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 18px; }
+.pr-head h2 { margin: 0; font-size: 22px; font-weight: 800; color: #0F2A4A; }
+
+.pr-photo {
+  display: flex; align-items: center; gap: 16px;
+  padding: 14px; margin-bottom: 20px;
+  background: #F5F8FC; border-radius: 12px;
+}
+.pr-photo img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; background: #fff; }
+.pr-state { margin: 0 0 8px; font-size: 15px; color: #0F2A4A; }
+.pr-state b { color: #1D4ED8; }
+.error-text { color: #DC2626; }
+
+.pr-cols, .pr-row {
+  display: grid;
+  grid-template-columns: 24px 110px minmax(0, 1fr) 80px 80px 160px;
+  gap: 8px; align-items: center;
+}
+.pr-cols { padding: 0 4px 6px; font-size: 12px; color: #8A9AAE; }
+.pr-list { display: flex; flex-direction: column; gap: 8px; }
+.pr-row { padding: 8px 4px; border-bottom: 1px solid #EEF2F6; }
+.pr-row.off { opacity: 0.45; }
+.pr-row .input { height: 42px; padding: 0 10px; font-size: 14px; }
+.pr-row input[type="checkbox"] { width: 18px; height: 18px; accent-color: #1D4ED8; }
+.pr-row .input.need { border-color: #DC2626; background: #FEF2F2; }
+.pr-none { font-size: 13px; color: #8A9AAE; padding-left: 6px; }
+
+.pr-add {
+  margin-top: 10px; padding: 8px 14px;
+  border: none; border-radius: 8px; background: #EEF2F6;
+  color: #2B4462; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+
+@media (max-width: 760px) {
+  .pr-modal { padding: 20px; }
+  .pr-cols { display: none; }
+  .pr-row { grid-template-columns: 24px 1fr 1fr; }
+  .pr-row .input[type="date"], .pr-none { grid-column: 2 / -1; }
+}
+
+.pr-sub { display: block; margin-top: 4px; font-size: 13px; color: #EA580C; }

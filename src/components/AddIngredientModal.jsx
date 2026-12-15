@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { addDays } from "../utils/dday.js";
 import { QUICK_SEASONINGS, EMOJI_MAP } from "../data/mockIngredients.js";
+import PhotoUpload from "./PhotoUpload.jsx";
 
 // 03 재료 추가 팝업 (식재료 모드 / 조미료 모드)
-export default function AddIngredientModal({ open, initialType = "식재료", onClose, onAdd }) {
+export default function AddIngredientModal({ open, initialType = "식재료", onClose, onAdd, onAddMany }) {
   const [type, setType] = useState(initialType);
   const [name, setName] = useState("");
   const [emoji, setEmoji] = useState("");
@@ -79,6 +80,7 @@ export default function AddIngredientModal({ open, initialType = "식재료", on
     <div className="modal-backdrop" onClick={onClose}>
       <form className="modal" onClick={(e) => e.stopPropagation()} onSubmit={handleSubmit}>
         <div className="modal-head">
+        <PhotoUpload onAddMany={onAddMany} />
           <div>
             <h2>재료 추가</h2>
             <p className="muted">냉장고에 보관할 재료를 등록하세요.</p>

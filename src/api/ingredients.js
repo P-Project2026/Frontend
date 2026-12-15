@@ -8,10 +8,10 @@ function toFront(d) {
   return {
     id: d.id,
     name: d.name,
-    type: d.type === "조미료" ? "seasoning" : "food",
-    quantity: Number(d.quantity),          // "2.00" → 2
+    type: d.type === "조미료" ? "조미료" : "식재료",
+    quantity: Number(d.quantity), // "2.00" → 2
     unit: d.unit,
-    expiry: d.expires_on,                  // "YYYY-MM-DD"
+    expiry: d.expires_on, // "YYYY-MM-DD"
     emoji: EMOJI_MAP[d.name] || "",
   };
 }
@@ -20,9 +20,9 @@ function toFront(d) {
 function toBack(item) {
   return {
     name: item.name,
-    quantity: Number(item.quantity) || 1,  // 비워두면 1
-    unit: item.unit,
-    expires_on: item.expiry,
+    quantity: Number(item.quantity) || 1,
+    unit: item.unit || "개",
+    expires_on: item.expiry || "2099-12-31",
   };
 }
 
@@ -38,6 +38,7 @@ export async function fetchIngredient(id) {
   return toFront(data);
 }
 
+// 추가
 export async function createIngredient(item) {
   const data = await apiFetch(PATH, {
     method: "POST",
@@ -49,4 +50,15 @@ export async function createIngredient(item) {
 // 삭제
 export async function removeIngredient(id) {
   await apiFetch(`${PATH}/delete?item_id=${id}`, { method: "DELETE" });
+}
+
+// 사용한 만큼 차감
+// 수정 API가 생기면 교체. 지금은 삭제 후 남은 양으로 다시 추가
+export async function deductIngredient(item, used) {
+  const left = Math.round((item.quantity - used) * 100) / 100;
+  await removeIngredient(item.id);
+  if (left > 0) {
+    return createIngredient({ ...item, quantity: left });
+  }
+  return null;
 }
