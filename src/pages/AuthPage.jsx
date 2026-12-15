@@ -79,7 +79,7 @@ export default function AuthPage({ initialMode = "login" }) {
       <div className="auth-card">
         {/* 왼쪽 광고 영역 */}
         <section className="auth-promo">
-          <p className="auth-promo-tag">FreshAI 스마트 냉장고</p>
+          <p className="auth-promo-tag">싹싹 스마트 냉장고</p>
           <h2 className="auth-promo-title">
             냉장고 속 재료로,<br />버리는 것 없이.
           </h2>
@@ -91,7 +91,7 @@ export default function AuthPage({ initialMode = "login" }) {
         <section className="auth-form-side">
           <h1 className="auth-title">{isSignup ? "회원가입" : "로그인"}</h1>
           <p className="auth-sub">
-            {isSignup ? "FreshAI를 시작해 보세요." : "다시 만나서 반가워요!"}
+            {isSignup ? "싹싹을 시작해 보세요." : "다시 만나서 반가워요!"}
           </p>
 
           <form className="auth-form" onSubmit={handleSubmit}>

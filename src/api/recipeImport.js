@@ -1,8 +1,7 @@
 import { API_BASE, apiFetch, getToken } from "./client.js";
 
-//API가 나오면 false로 바꾸고 주소를 실제 주소로 맞추기
+// TODO(백엔드 API): API가 나오면 false로 바꾸고 주소를 실제 주소로 맞추기
 const USE_MOCK = true;
-const PATH_LINK = "/service/recipes/import/link";   // 링크 → 레시피 분석
 const PATH_PHOTO = "/service/recipes/import/photo"; // 사진 → 레시피 분석
 const PATH_SAVE = "/service/recipes";               // 내 레시피 저장
 
@@ -42,16 +41,6 @@ function toForm(d) {
     })),
     steps: (d.steps || []).map((s) => ({ desc: s.desc || "" })),
   };
-}
-
-// 링크로 레시피 불러오기
-export async function parseRecipeFromLink(url) {
-  if (USE_MOCK) {
-    await sleep(1000);
-    return toForm(MOCK_RECIPE);
-  }
-  const data = await apiFetch(PATH_LINK, { method: "POST", body: JSON.stringify({ url }) });
-  return toForm(data);
 }
 
 // 사진(레시피 화면 캡처)으로 레시피 불러오기

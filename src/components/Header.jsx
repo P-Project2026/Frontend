@@ -19,7 +19,7 @@ export default function Header() {
     <header className="header">
       <div className="header-inner">
         <Link to="/" className="logo">
-          <span className="logo-title">FreshAI</span>
+          <span className="logo-title">싹싹</span>
           <span className="logo-sub">스마트 냉장고</span>
         </Link>
 
